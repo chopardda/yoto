@@ -1,0 +1,9 @@
+defaults:
+  - base_config
+  - data: data    # mma, COVID, VISp
+  - log: log
+  - model: model
+
+
+data:
+  task_names: ["case", "failure_to_thrive", "OHCblPlus"]

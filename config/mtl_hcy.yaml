@@ -1,0 +1,80 @@
+defaults:
+  - base_config
+  - data: hcy
+  - log: log
+  - model: model
+  - gene: random
+  - _self_
+
+model:
+  batch_size: 8
+  lr: 1e-4
+  n_epochs: 500
+  n_epochs_warmup: 250
+  n_epochs_k_annealing: 200
+  use_batchnorm: True
+  use_dropout: True
+  num_hidden_layers: 4
+  hard_samples: True
+  n_mc: 10
+  num_k: 15
+  task_hidden_layers: {"age_of_onset_in_days": 3,
+            "plasma_hcy_before": 3,
+            "urine_mma_before": 2,
+            "MTHFR_activity_no_FAD": 2,
+            "CN_Cbl": 2,
+            "Me_Cbl": 2,
+            "Methionine_0": 2,
+            "PI_activity": 3}
+  task_output_dim:
+    age_of_onset_in_days: 1
+    plasma_hcy_before: 1
+    urine_mma_before: 1
+    MTHFR_activity_no_FAD: 1
+    CN_Cbl: 1
+    Me_Cbl: 1
+    Methionine_0: 1
+    PI_activity: 1
+gene:
+  from_file: True
+  from_outrider: False
+  # path_genes: ""
+
+
+data:
+  dir_data: "data/"
+  fn_data: "hcyomics_integrated_filtered_core.h5mu"
+  
+  layer_rna: "counts"             # which data layer to use for transcriptomic data
+  layer_protein: "raw_counts"     # which data layer to use for protein data
+  X_transform: "log1p"            # transformation to apply to the transcriptomic data ["raw", "log1p", "minmax"]
+  scale_data: True                # Whether to use StandardScaler on the features
+
+  task_names: ["age_of_onset_in_days",
+            "plasma_hcy_before",
+            "urine_mma_before",
+            "MTHFR_activity_no_FAD",
+            "CN_Cbl",
+            "Me_Cbl",
+            "Methionine_0",
+            "PI_activity"]
+  task_types: {"age_of_onset_in_days": "regression",
+            "plasma_hcy_before": "regression",
+            "urine_mma_before": "regression",
+            "MTHFR_activity_no_FAD": "regression",
+            "CN_Cbl": "regression",
+            "Me_Cbl": "regression",
+            "Methionine_0": "regression",
+            "PI_activity": "regression"}
+  targets_log_transform: ["age_of_onset_in_days",
+                "plasma_hcy_before",
+                "urine_mma_before",
+                "MTHFR_activity_no_FAD",
+                "Methionine_0",
+                "PI_activity"]
+  
+log: 
+    wandb_entity: " "
+    wandb_group: " "
+    wandb_project_name: NDS
+    wandb_run_name: t2502_upd_1
