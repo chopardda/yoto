@@ -945,11 +945,10 @@ def get_dataset_VISp(cfg):
     :return: Preprocessed transcriptomic data, labels, and mappings.
     """
     if cfg.gene.name == "apriori":
-        cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
+        cfg.gene.gene_list = cfg.gene.apriori_genes
     elif cfg.gene.name == "additional":
         gene_list = get_genes(cfg)
         cfg.gene.gene_list = list(set(gene_list + list(cfg.gene.apriori_genes)))
-        cfg.gene.gene_list_transcript = list(set(gene_list + list(cfg.gene.apriori_genes)))
     elif cfg.gene.name == "random":
         random_additional_genes = get_random_subset_of_geneids(
             path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes

@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 from omegaconf import MISSING
 from typing import Dict, List
 
+from config.apriori_genes import important_genes_dict
+
 
 @dataclass
 class LogConfig:
@@ -63,13 +65,19 @@ class VISpDataConfig(DataConfig):
     task_names: List[str] = field(
         default_factory=lambda: [
             "cell_types_25",
+            "cell_types_50",
+            "cell_types_98",
             "cluster",
+            "subclass",
         ]
     )
     task_types: Dict[str, str] = field(
         default_factory=lambda: {
             "cell_types_25": "classification",
+            "cell_types_50": "classification",
+            "cell_types_98": "classification",
             "cluster": "classification",
+            "subclass": "classification",
         }
     )
 
@@ -95,16 +103,16 @@ class COVIDDataConfig(DataConfig):
 
     task_names: List[str] = field(
         default_factory=lambda: [
+            "celltype5", # main task
             "group",
             "patient",
-            "celltype5",
         ]
     )
     task_types: Dict[str, str] = field(
         default_factory=lambda: {
-            "group": "classification",
+            "celltype5": "classification", # 9-class classification 
+            "group": "classification", # 3-class classification (moderate/severe/recovery)
             "patient": "classification",
-            "celltype5": "classification"
         }
     )
 
@@ -130,21 +138,32 @@ class MMADataConfig(DataConfig):
 
     task_names: List[str] = field(
         default_factory=lambda: [
+            "OHCblPlus", # main task (PI incorporation),
+            "OHCblPlus_clf", # main task (binary version)
             "case",
+            "mma_group",
+            "mut_category",
             "failure_to_thrive",
+            "cCSS",
             "onset_age",
-            "OHCblPlus",
             "mmut",
+            "AdoCblPlus", 
+            "AdoCblMinus", 
         ]
     )
     task_types: Dict[str, str] = field(
         default_factory=lambda: {
-            "case": "classification",
-            "failure_to_thrive": "classification",
-            "onset_age": "regression",
             "OHCblPlus": "regression",
             "OHCblPlus_clf": "classification",
+            "case": "classification",
+            "mma_group": "classification",
+            "mut_category": "classification",
+            "failure_to_thrive": "classification",
+            "cCSS": "classification", # ordinal classification
+            "onset_age": "regression",
             "mmut": "regression",
+            "AdoCblPlus": "regression", 
+            "AdoCblMinus": "regression",             
         }
     )
 
@@ -194,80 +213,28 @@ class HCYDataConfig(DataConfig):
 @dataclass
 class GeneConfig:
     use_rna: bool = True
-    apriori_genes_transcript: List[str] = field(
-        default_factory=lambda: [
-            "ENSG00000119688",
-            "ENSG00000176715",
-            "ENSG00000119711",
-            "ENSG00000166126",
-            "ENSG00000167775",
-            "ENSG00000107611",
-            "ENSG00000172534",
-            "ENSG00000168216",
-            "ENSG00000124370",
-            "ENSG00000151611",
-            "ENSG00000139428",
-            "ENSG00000132763",
-            "ENSG00000168288",
-            "ENSG00000124275",
-            "ENSG00000116984",
-            "ENSG00000146085",
-            "ENSG00000117450",
-            "ENSG00000136143",
-            "ENSG00000163541",
-            "ENSG00000185339",
-            "ENSG00000168286",
-            "ENSG00000166478",
-        ]
-    )
-    apriori_genes: List[str] = field(
-        default_factory=lambda: [
-            "ENSG00000119688",
-            "ENSG00000176715",
-            "ENSG00000119711",
-            "ENSG00000166126",
-            "ENSG00000167775",
-            "ENSG00000107611",
-            "ENSG00000172534",
-            "ENSG00000168216",
-            "ENSG00000124370",
-            "ENSG00000151611",
-            "ENSG00000139428",
-            "ENSG00000132763",
-            "ENSG00000168288",
-            "ENSG00000124275",
-            "ENSG00000116984",
-            "ENSG00000146085",
-            "ENSG00000117450",
-            "ENSG00000136143",
-            "ENSG00000163541",
-            "ENSG00000185339",
-            "ENSG00000168286",
-            "ENSG00000166478",
-        ]
-    )
-    apriori_genes_protein: List[str] = field(
-        default_factory=lambda: [
-            "ENSG00000176715",
-            "ENSG00000172534",
-            "ENSG00000124370",
-            "ENSG00000139428",
-            "ENSG00000119711",
-            "ENSG00000146085",
-            "ENSG00000136143",
-            "ENSG00000163541",
-            "ENSG00000117450",
-        ]
-    )
+    # dataset_name: str = "mma" #TODO: get from dataset config
+    # layer: str = "rna" #TODO: get from dataset config
+    
+    # apriori_genes: List[str] = field(init=False)
+    apriori_genes: List[str] = field(default_factory=lambda: ["gene1", "gene2"])
+
+    # def __post_init__(self):
+    #     try:
+    #         self.apriori_genes = important_genes_dict[self.dataset_name][self.layer]
+    #         print("successfully loaded", self.apriori_genes)
+    #     except KeyError:
+    #         raise ValueError(f"Unknown dataset name: {self.dataset_name}")
+
     # To be used when we have both transcriptomics and proteomics
     selected_apriori: str = "empty"
-    gene_list_transcript: List[str] = MISSING
-    gene_list_protein: List[str] = MISSING
+    # gene_list_transcript: List[str] = MISSING
+    # gene_list_protein: List[str] = MISSING
     # gene_names_transcript: Dict[str, str] = MISSING
     # gene_names_protein: Dict[str, str] = MISSING
     # When only working with one type of data -> COVID, VISp data
-    gene_list: List[str] = MISSING
-    # gene_names: Dict[str, str] = MISSING
+    gene_list: List[str] = MISSING #field(init=False)
+    gene_names: Dict[str, str] = MISSING #field(init=False)
 
 
 @dataclass
@@ -276,45 +243,55 @@ class AprioriGeneConfig(GeneConfig):
     from_file: bool = False
     path_genes: str = ""
     from_outrider: bool = False
-    gene_list_transcript: List[str] = field(
-        default_factory=lambda: [
-            "ENSG00000119688",
-            "ENSG00000176715",
-            "ENSG00000119711",
-            "ENSG00000166126",
-            "ENSG00000167775",
-            "ENSG00000107611",
-            "ENSG00000172534",
-            "ENSG00000168216",
-            "ENSG00000124370",
-            "ENSG00000151611",
-            "ENSG00000139428",
-            "ENSG00000132763",
-            "ENSG00000168288",
-            "ENSG00000124275",
-            "ENSG00000116984",
-            "ENSG00000146085",
-            "ENSG00000117450",
-            "ENSG00000136143",
-            "ENSG00000163541",
-            "ENSG00000185339",
-            "ENSG00000168286",
-            "ENSG00000166478",
-        ]
-    )
-    gene_list_protein: List[str] = field(
-        default_factory=lambda: [
-            "ENSG00000176715",
-            "ENSG00000172534",
-            "ENSG00000124370",
-            "ENSG00000139428",
-            "ENSG00000119711",
-            "ENSG00000146085",
-            "ENSG00000136143",
-            "ENSG00000163541",
-            "ENSG00000117450",
-        ]
-    )
+
+    apriori_genes: List[str] = field(init=False)
+    
+    def __post_init__(self):
+        try:
+            self.apriori_genes = important_genes_dict[self.dataset_name][self.layer]
+            print("successfully loaded", self.apriori_genes)
+        except KeyError:
+            raise ValueError(f"Unknown dataset name: {self.dataset_name}")
+
+    # gene_list_transcript: List[str] = field(
+    #     default_factory=lambda: [
+    #         "ENSG00000119688",
+    #         "ENSG00000176715",
+    #         "ENSG00000119711",
+    #         "ENSG00000166126",
+    #         "ENSG00000167775",
+    #         "ENSG00000107611",
+    #         "ENSG00000172534",
+    #         "ENSG00000168216",
+    #         "ENSG00000124370",
+    #         "ENSG00000151611",
+    #         "ENSG00000139428",
+    #         "ENSG00000132763",
+    #         "ENSG00000168288",
+    #         "ENSG00000124275",
+    #         "ENSG00000116984",
+    #         "ENSG00000146085",
+    #         "ENSG00000117450",
+    #         "ENSG00000136143",
+    #         "ENSG00000163541",
+    #         "ENSG00000185339",
+    #         "ENSG00000168286",
+    #         "ENSG00000166478",
+    #     ]
+    # )
+    # gene_list_protein: List[str] = field(
+    #     default_factory=lambda: [
+    #         "ENSG00000176715",
+    #         "ENSG00000172534",
+    #         "ENSG00000124370",
+    #         "ENSG00000139428",
+    #         "ENSG00000119711",
+    #         "ENSG00000146085",
+    #         "ENSG00000136143",
+    #         "ENSG00000163541",
+    #         "ENSG00000117450",
+    #     ]
+    # )
 
 
 @dataclass
