@@ -163,9 +163,7 @@ cython_debug/
 
 
 # results aand experiments
-subset_selection/outputs
-subset_selection/experiments
-subset_selection/data
+subset_selection/
 outputs/
 experiments/
 data/
