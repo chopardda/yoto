@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="df243952-313d-4206-8e6d-fc59dd2666ca" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/inspectionProfiles/Project_Default.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/modules.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/multi-omics-project.iml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/vcs.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.vscode/launch.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/.vscode/settings.json" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/old/Encoder.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/old/NDSNet.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/old/main_subset_selection.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/.idea/.gitignore" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/.idea/inspectionProfiles/Project_Default.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/.idea/inspectionProfiles/profiles_settings.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/.idea/misc.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/.idea/modules.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/.idea/subset_selection.iml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/.idea/vcs.xml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/GSE154567_dataexploration.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/GSE154567_emanuele.ipynb" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/config/mtl_mma.yaml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/environment_nodrpm.yml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/export.yaml:Zone.Identifier" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/florian_sc.yaml" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/output_file.h5mu" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/subset_selection/run_pbmc.sh" beforeDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "chopardda"
+  }
+}]]></component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/epalu/multi-omics-project.git",
+    "accountId": "d32e5930-2e15-474f-9bf7-31a34b55afa5"
+  }
+}]]></component>
+  <component name="ProjectColorInfo"><![CDATA[{
+  "associatedIndex": 7
+}]]></component>
+  <component name="ProjectId" id="2yfkc8lJ4jk2VEfeeylXG4OQ89U" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "git-widget-placeholder": "master",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "vue.rearranger.settings.migration": "true"
+  }
+}]]></component>
+  <component name="SharedIndexes">
+    <attachedChunks>
+      <set>
+        <option value="bundled-js-predefined-d6986cc7102b-76f8388c3a79-JavaScript-PY-243.24978.54" />
+        <option value="bundled-python-sdk-91e3b7efe1d4-466328ff949b-com.jetbrains.pycharm.pro.sharedIndexes.bundled-PY-243.24978.54" />
+      </set>
+    </attachedChunks>
+  </component>
+  <component name="SpellCheckerSettings" RuntimeDictionaries="0" Folders="0" CustomDictionaries="0" DefaultDictionary="application-level" UseSingleDictionary="true" transferred="true" />
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="df243952-313d-4206-8e6d-fc59dd2666ca" name="Changes" comment="" />
+      <created>1750233093008</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1750233093008</updated>
+      <workItem from="1750233093888" duration="996000" />
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+</project>
