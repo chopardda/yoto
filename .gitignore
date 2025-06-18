@@ -163,6 +163,7 @@ cython_debug/
 
 
 # results aand experiments
+.idea/
 subset_selection/
 outputs/
 experiments/
