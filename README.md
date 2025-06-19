@@ -42,20 +42,23 @@ in `config.yaml`:
 - `utils/dataset.py`
 	- `dataset_VISp.py`was merged into `dataset.py` 
 
+# Datasets
+
 - Current datasets can be found on the [polybox](https://polybox.ethz.ch/index.php/apps/files/files/3583729627?dir=/Shared/NDS_multiomics). For VISp and COVID, only used the preprocessed files. 
 	- MMA: `integrated_filtered_wo_genomics_only_samples.h5mu`
 	- VISp: `mtl_visp_data.h5ad` (already preprocessed)
 	- COVID: `mtl_covid_data.h5ad` (already preprocessed)
 	- hcy: `hcyomics_integrated_filtered_core.h5mu`
 
-- Not used datasets:
+- Not used datasets on polybox:
 	- VISp: `GSE154567_RAW` folder [(not processed)](https://polybox.ethz.ch/index.php/s/riYqVec4oSvAm45)
 	- COVID: ...
 
+- Additional info:
+	- MMA: [corresponding paper](https://www.nature.com/articles/s42255-022-00720-8)
+	- VISp: [original dataset source](https://eth.slack.com/archives/C067SEW7GG3/p1743007133818519) and [corresponding paper](https://www.nature.com/articles/s41467-023-37392-1)
+	- Covid-PBMC: [original dataset source](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE154567) and [corresponding paper](https://icml-compbio.github.io/icml-website-2022/2022/papers/WCBICML2022_paper_18.pdf)
+
 Check the `dataloading.ipynb` notebook if you want to see how the dataloading pipeline works. 
 
-# TODO
-- Pull the respective files from this branch into your branch
-- Check the `NDSConfig.py` file 
-- Load your dataset and check if it works
 
