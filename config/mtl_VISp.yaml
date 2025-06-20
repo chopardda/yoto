@@ -3,7 +3,7 @@ defaults:
   - data: VISp
   - log: log
   - model: model
-  - gene: apriori
+  - gene: random
   - _self_
 
 model:
@@ -23,7 +23,9 @@ model:
   task_hidden_layers: {"cluster": 3, "cell_types_25": 3, "subclass": 3, "class": 2}
   task_output_dim: {"cluster": 100, "cell_types_25": 25, "subclass": 14, "class":2}   # used for Covid and VISp
   power_k_schedule: 2                                                                 # used for Covid and VISp
+  
 gene:
+  data_name: "VISp"
   from_file: False
   # path_genes: "/usr/scratch/projects/nds/data/gene_list.txt"
   from_outrider: False

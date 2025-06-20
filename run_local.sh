@@ -1,17 +1,16 @@
 #!/bin/bash
 
 #source ~/.bashrc
-#conda init bash
-source /home/dchopard/miniconda3/etc/profile.d/conda.sh
+conda init
 conda activate nds
 
 #export WANDB_LOCAL_URL="http://wandb-vogtlab.leomed.ethz.ch:3232"
 #export WANDB_API_KEY="local-bb9ecfbb556133cc551afc6243a1ba0ebc7fb7ff" # leomed wandb
 
-wandb_entity="dchopard"
-project_name="gene_selection_visp"
-dir_experiments="/home/dchopard/Projects/GeneSelection/gene-selection/experiments"
-dir_data_base="/home/dchopard/Projects/GeneSelection/gene-selection/data"
+wandb_entity="jorgefernando17"
+project_name="gene_selection"
+dir_experiments="/Documents/Repos/NDS/gene-selection/experiments"
+dir_data_base="/Documents/Repos/NDS/gene-selection/data"
 logdir="${dir_experiments}/logs"
 inputdata="${dir_data_base}/mtl_visp_data.h5ad"
 
@@ -21,7 +20,7 @@ seeds=(1)
 n_epochs=(1000)
 learning_rates=(5e-3)
 num_steps_annealing=(1000)
-config_name="mtl_VISp" #knows to look in folder config
+config_name="mtl_MMA" #knows to look in folder config
 
 for n_e in ${n_epochs[@]}; do
 for lr in ${learning_rates[@]}; do

@@ -35,7 +35,10 @@ model:
     Me_Cbl: 1
     Methionine_0: 1
     PI_activity: 1
+    
 gene:
+  data_name: "hcy"
+  use_rna: ${data.use_rna}
   from_file: True
   from_outrider: False
   # path_genes: ""
@@ -45,6 +48,7 @@ data:
   dir_data: "data/"
   fn_data: "hcyomics_integrated_filtered_core.h5mu"
   
+  use_rna: True                   # whether to use transcriptomic (True) or proteomic (False) data 
   layer_rna: "counts"             # which data layer to use for transcriptomic data
   layer_protein: "raw_counts"     # which data layer to use for protein data
   X_transform: "log1p"            # transformation to apply to the transcriptomic data ["raw", "log1p", "minmax"]

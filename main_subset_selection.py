@@ -1,8 +1,9 @@
 import os
-from omegaconf import OmegaConf
+import wandb
 import hydra
 from hydra.core.config_store import ConfigStore
-import wandb
+from omegaconf import OmegaConf, DictConfig, MissingMandatoryValue
+
 
 import torch
 import pytorch_lightning as pl
@@ -21,11 +22,9 @@ from config.NDSConfig import AdditionalGeneConfig
 from config.NDSConfig import RandomGeneConfig
 
 from networks.NDSNet import NDSNet
-
-# print("CURRENT DIR", os.getcwd())
-
 from utils import dataset
-# import dataset
+from utils.apriori_genes import important_genes_dict
+
 
 cs = ConfigStore.instance()
 cs.store(group="log", name="log", node=LogConfig)
@@ -42,6 +41,22 @@ cs.store(name="base_config", node=NDSConfig)
 torch.use_deterministic_algorithms(False)
 torch.backends.cudnn.deterministic = False
 
+def print_dict(d, indent=0):
+    """Recursively and safely print an OmegaConf dictionary, handling missing values."""
+    for key in d:
+        try:
+            value = d[key]
+        except MissingMandatoryValue:
+            print("  " * indent + f"{key}: MISSING")
+            continue
+
+        if isinstance(value, DictConfig):
+            print("  " * indent + f"{key}:")
+            print_dict(value, indent + 4)
+        else:
+            print("  " * indent + f"{key}: {value}")
+
+
 
 @hydra.main(version_base=None, config_path="config", config_name="config")
 def run_main(cfg: NDSConfig):
@@ -51,11 +66,17 @@ def run_main(cfg: NDSConfig):
         wandb.login(host="https://api.wandb.ai")
     pl.seed_everything(cfg.seed, workers=True)
 
+    # Set the apriori gene set based on the configuration (data and layer)
+    cfg.gene.apriori_genes = important_genes_dict[cfg.gene.data_name][
+        "rna" if cfg.gene.use_rna else "protein"
+    ]
+    # Set gene_list if we use apriori genes only
+    if cfg.gene.name == "apriori":
+        cfg.gene.gene_list = cfg.gene.apriori_genes
+
     print("=====================")
     print("=====================")
-    print(cfg)
-    print("=====================")
-    print(cfg.data)
+    print_dict(cfg)
     print("=====================")
     print("=====================")
 

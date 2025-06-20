@@ -21,7 +21,10 @@ model:
   task_hidden_layers: {"case": 2, "failure_to_thrive": 2, "onset_age": 2, "OHCblPlus": 4, "mmut": 4, "mut_category": 2}
   init_temp: 1.0
   final_temp: 0.1
+
 gene:
+  data_name: "mma"
+  use_rna: ${data.use_rna}
   from_file: False
   from_outrider: False
   # path_genes: "data/gene_list.txt"
@@ -30,6 +33,7 @@ data:
   dir_data: "data/"
   fn_data: "integrated_filtered_wo_genomics_only_samples.h5mu"
 
+  use_rna: True                   # whether to use transcriptomic (True) or proteomic (False) data 
   layer_rna: "counts"             # which data layer to use for transcriptomic data
   layer_protein: "raw_counts"     # which data layer to use for protein data
   X_transform: "log1p"            # transformation to apply to the transcriptomic data ["raw", "log1p", "minmax"]

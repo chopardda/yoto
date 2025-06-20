@@ -3,7 +3,7 @@ defaults:
   - data: COVID
   - log: log
   - model: model
-  - gene: apriori
+  - gene: random
   - _self_
 
 model:
@@ -23,7 +23,9 @@ model:
   task_hidden_layers: {"celltype5":3, 'group': 3, 'patient': 3}
   task_output_dim: {"celltype5": 11, 'group': 3, 'patient': 17}   # used for Covid and VISp
   power_k_schedule: 2                                             # used for Covid and VISp
+  
 gene:
+  data_name: "COVID"
   from_file: False
   from_outrider: False
   # path_genes: "data/gene_list.txt"

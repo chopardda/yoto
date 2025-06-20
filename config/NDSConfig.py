@@ -3,8 +3,8 @@ from dataclasses import dataclass, field
 from omegaconf import MISSING
 from typing import Dict, List
 
-from config.apriori_genes import important_genes_dict
-
+# -------------------------------------------------------------------------------
+# Logging configuration
 
 @dataclass
 class LogConfig:
@@ -23,6 +23,9 @@ class LogConfig:
     # results
     dir_results: str = "/usr/scratch/projects/nds/results"
 
+
+# -------------------------------------------------------------------------------
+# Data configuration for different datasets
 
 @dataclass
 class DataConfig:
@@ -124,6 +127,7 @@ class MMADataConfig(DataConfig):
 
     dir_data: str = "data"
     fn_data: str = "integrated_filtered_wo_genomics_only_samples.h5mu"
+    use_rna: bool = True
     layer_rna: str = "counts"
     layer_protein: str = "raw_counts"
 
@@ -174,6 +178,7 @@ class HCYDataConfig(DataConfig):
 
     dir_data: str = "data"
     fn_data: str = "hcyomics_integrated_filtered_core.h5mu"
+    use_rna: bool = True
     layer_rna: str = "counts"
     layer_protein: str = "raw_counts"
 
@@ -209,32 +214,21 @@ class HCYDataConfig(DataConfig):
         }
     )
 
+# -------------------------------------------------------------------------------
+# Gene configuration
 
 @dataclass
 class GeneConfig:
     use_rna: bool = True
-    # dataset_name: str = "mma" #TODO: get from dataset config
-    # layer: str = "rna" #TODO: get from dataset config
-    
-    # apriori_genes: List[str] = field(init=False)
-    apriori_genes: List[str] = field(default_factory=lambda: ["gene1", "gene2"])
+    data_name: str = MISSING
 
-    # def __post_init__(self):
-    #     try:
-    #         self.apriori_genes = important_genes_dict[self.dataset_name][self.layer]
-    #         print("successfully loaded", self.apriori_genes)
-    #     except KeyError:
-    #         raise ValueError(f"Unknown dataset name: {self.dataset_name}")
-
+    apriori_genes: List[str] = field(init=False)
     # To be used when we have both transcriptomics and proteomics
     selected_apriori: str = "empty"
-    # gene_list_transcript: List[str] = MISSING
-    # gene_list_protein: List[str] = MISSING
-    # gene_names_transcript: Dict[str, str] = MISSING
-    # gene_names_protein: Dict[str, str] = MISSING
-    # When only working with one type of data -> COVID, VISp data
-    gene_list: List[str] = MISSING #field(init=False)
-    gene_names: Dict[str, str] = MISSING #field(init=False)
+
+    # When only working with one type of data 
+    gene_list: List[str] = MISSING 
+    gene_names: Dict[str, str] = MISSING 
 
 
 @dataclass
@@ -243,55 +237,10 @@ class AprioriGeneConfig(GeneConfig):
     from_file: bool = False
     path_genes: str = ""
     from_outrider: bool = False
+    use_rna: bool = True
+    data_name: str = MISSING
+    gene_list: List[str] = field(init=False)
 
-    apriori_genes: List[str] = field(init=False)
-    
-    def __post_init__(self):
-        try:
-            self.apriori_genes = important_genes_dict[self.dataset_name][self.layer]
-            print("successfully loaded", self.apriori_genes)
-        except KeyError:
-            raise ValueError(f"Unknown dataset name: {self.dataset_name}")
-
-    # gene_list_transcript: List[str] = field(
-    #     default_factory=lambda: [
-    #         "ENSG00000119688",
-    #         "ENSG00000176715",
-    #         "ENSG00000119711",
-    #         "ENSG00000166126",
-    #         "ENSG00000167775",
-    #         "ENSG00000107611",
-    #         "ENSG00000172534",
-    #         "ENSG00000168216",
-    #         "ENSG00000124370",
-    #         "ENSG00000151611",
-    #         "ENSG00000139428",
-    #         "ENSG00000132763",
-    #         "ENSG00000168288",
-    #         "ENSG00000124275",
-    #         "ENSG00000116984",
-    #         "ENSG00000146085",
-    #         "ENSG00000117450",
-    #         "ENSG00000136143",
-    #         "ENSG00000163541",
-    #         "ENSG00000185339",
-    #         "ENSG00000168286",
-    #         "ENSG00000166478",
-    #     ]
-    # )
-    # gene_list_protein: List[str] = field(
-    #     default_factory=lambda: [
-    #         "ENSG00000176715",
-    #         "ENSG00000172534",
-    #         "ENSG00000124370",
-    #         "ENSG00000139428",
-    #         "ENSG00000119711",
-    #         "ENSG00000146085",
-    #         "ENSG00000136143",
-    #         "ENSG00000163541",
-    #         "ENSG00000117450",
-    #     ]
-    # )
 
 
 @dataclass
@@ -301,6 +250,8 @@ class RandomGeneConfig(GeneConfig):
     from_file: bool = False
     path_genes: str = ""
     from_outrider: bool = False
+    use_rna: bool = True
+    data_name: str = MISSING
 
 
 @dataclass
@@ -309,6 +260,8 @@ class AdditionalGeneConfig(GeneConfig):
     from_file: bool = False
     path_genes: str = ""
     from_outrider: bool = False
+    use_rna: bool = True
+    data_name: str = MISSING
 
 
 @dataclass
@@ -317,7 +270,12 @@ class AllGeneConfig(GeneConfig):
     from_file: bool = False
     path_genes: str = ""
     from_outrider: bool = False
+    use_rna: bool = True
+    data_name: str = MISSING
 
+
+# -------------------------------------------------------------------------------
+# Model configuration
 
 @dataclass
 class ModelConfig:
@@ -372,6 +330,9 @@ class ModelConfig:
     add_gumbel_noise: bool = True
     hard_samples: bool = False
 
+
+# -------------------------------------------------------------------------------
+# Base configuration class
 
 @dataclass
 class NDSConfig:
