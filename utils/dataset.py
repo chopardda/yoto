@@ -126,32 +126,21 @@ def get_dataset_MMA(cfg):
 
     # get gene lists for transcriptomics and proteomics
     if cfg.gene.name == "apriori":
-        cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
-        cfg.gene.gene_list_protein = cfg.gene.apriori_genes_protein
+        cfg.gene.gene_list = cfg.gene.apriori_genes
     elif cfg.gene.name == "additional":
         gene_list = get_genes(cfg)
-        cfg.gene.gene_list_transcript = list(
-            set(gene_list + list(cfg.gene.apriori_genes_transcript))
-        )
-        cfg.gene.gene_list_protein = list(
-            set(gene_list + list(cfg.gene.apriori_genes_protein))
+        cfg.gene.gene_list = list(
+            set(gene_list + list(cfg.gene.apriori_genes))
         )
     elif cfg.gene.name == "random":
-        random_additional_genes_t = get_random_subset_of_geneids(
-            path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes_transcript
+        random_additional_genes = get_random_subset_of_geneids(
+            path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes
         )
-        cfg.gene.gene_list_transcript = (
-            list(cfg.gene.apriori_genes_transcript) + random_additional_genes_t
-        )
-        random_additional_genes_p = get_random_subset_of_geneids(
-            path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes_protein
-        )
-        cfg.gene.gene_list_protein = (
-            list(cfg.gene.apriori_genes_protein) + random_additional_genes_p
+        cfg.gene.gene_list = (
+            list(cfg.gene.apriori_genes) + random_additional_genes
         )
     elif cfg.gene.name == "all":
-        cfg.gene.gene_list_transcript = []
-        cfg.gene.gene_list_protein = []
+        cfg.gene.gene_list = []
     else:
         raise NotImplementedError
 
@@ -162,19 +151,15 @@ def get_dataset_MMA(cfg):
     )
 
     # check if genes are in the data
-    cfg.gene.gene_list_transcript = check_genes(transcript_df, cfg.gene.gene_list_transcript)
-    print("Number of additional/apriori/random genes in transcript_df: ", len(cfg.gene.gene_list_transcript))
-    cfg.gene.gene_list_protein = check_genes(protein_df, cfg.gene.gene_list_protein)
-    print("Number of additional/apriori/random genes in protein_df: ", len(cfg.gene.gene_list_protein))
+    cfg.gene.gene_list = check_genes(transcript_df, cfg.gene.gene_list)
+    print("Number of additional/apriori/random genes in transcript_df: ", len(cfg.gene.gene_list))
 
     # shuffle data
-    transcript_df, protein_df, labels = shuffle_data(
-        transcript_df, labels, seed=cfg.seed, df_proteins=protein_df
-    )
+    transcript_df, labels = shuffle_data(
+        transcript_df, labels, seed=cfg.seed)
 
     # gene names
-    geneid_names_transcript = get_hgnc_names(path_data, cfg.gene.gene_list_transcript)
-    geneid_names_protein = get_hgnc_names(path_data, cfg.gene.gene_list_protein)
+    geneid_names = get_hgnc_names(path_data, cfg.gene.gene_list)
 
     # get dataset and dataloader for train and test set
     train_dst = NDSData(cfg, transcript_df, protein_df, labels, train=True)
@@ -204,7 +189,7 @@ def get_dataset_MMA(cfg):
         num_workers=cfg.data.num_workers,
         drop_last=False,
     )
-    return train_loader, test_loader, train_dst, geneid_names_transcript, geneid_names_protein
+    return train_loader, test_loader, train_dst, geneid_names
 
 
 def get_random_subset_of_geneids(fn_data, num_genes, apriori_genes):
@@ -761,7 +746,7 @@ def get_dataset_COVID(cfg):
         num_workers=cfg.data.num_workers,
         drop_last=True,
     )
-    return train_loader, test_loader, train_dst, cfg.gene.gene_list, None # only one modality
+    return train_loader, test_loader, train_dst, cfg.gene.gene_list
 
 
 def load_COVID_data(cfg):
@@ -1009,7 +994,7 @@ def get_dataset_VISp(cfg):
         drop_last=True,
     )
     # return train_loader, test_loader, train_dst, cfg.gene.gene_list, None # only one modality
-    return train_loader, test_loader, train_dst, list(gene_list), None
+    return train_loader, test_loader, train_dst, list(gene_list)
 
 
 class VISpData(Dataset):

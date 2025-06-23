@@ -3,7 +3,7 @@ defaults:
   - data: hcy
   - log: log
   - model: model
-  - gene: random
+  - gene: random # random, apriori, all, additional
   - _self_
 
 model:
@@ -37,18 +37,15 @@ model:
     PI_activity: 1
     
 gene:
-  data_name: "hcy"
-  use_rna: ${data.use_rna}
   from_file: True
   from_outrider: False
   # path_genes: ""
 
 
 data:
-  dir_data: "data/"
+  dir_data: "../multi-omics-project/data/"
   fn_data: "hcyomics_integrated_filtered_core.h5mu"
   
-  use_rna: True                   # whether to use transcriptomic (True) or proteomic (False) data 
   layer_rna: "counts"             # which data layer to use for transcriptomic data
   layer_protein: "raw_counts"     # which data layer to use for protein data
   X_transform: "log1p"            # transformation to apply to the transcriptomic data ["raw", "log1p", "minmax"]

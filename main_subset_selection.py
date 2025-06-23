@@ -66,13 +66,24 @@ def run_main(cfg: NDSConfig):
         wandb.login(host="https://api.wandb.ai")
     pl.seed_everything(cfg.seed, workers=True)
 
-    # Set the apriori gene set based on the configuration (data and layer)
-    cfg.gene.apriori_genes = important_genes_dict[cfg.gene.data_name][
-        "rna" if cfg.gene.use_rna else "protein"
-    ]
-    # Set gene_list if we use apriori genes only
-    if cfg.gene.name == "apriori":
-        cfg.gene.gene_list = cfg.gene.apriori_genes
+    # Set the apriori gene set based on the configuration 
+    if cfg.data.name in ["mma", "hcy"]:
+        # For MMA and HCY datasets, there is both transcript and protein data
+        cfg.gene.apriori_genes_transcript = important_genes_dict[cfg.data.name]["rna"]
+        cfg.gene.apriori_genes_protein = important_genes_dict[cfg.data.name]["protein"]
+        if cfg.gene.name == "apriori":
+            cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
+            cfg.gene.gene_list_protein = cfg.gene.apriori_genes_protein
+        # Set gene_list based on the selected modality
+        if cfg.data.modality == "rna":
+            cfg.gene.gene_list = cfg.gene.gene_list_transcript
+        elif cfg.data.modality == "protein":
+            cfg.gene.gene_list = cfg.gene.gene_list_protein
+
+    elif cfg.data.name in  ["VISp", "COVID"]:
+        cfg.gene.apriori_genes = important_genes_dict[cfg.data.name]["rna"]
+        if cfg.gene.name == "apriori":
+            cfg.gene.gene_list = cfg.gene.apriori_genes
 
     print("=====================")
     print("=====================")
@@ -80,13 +91,13 @@ def run_main(cfg: NDSConfig):
     print("=====================")
     print("=====================")
 
-    train_loader, test_loader, train_dst, gene_list, _ = dataset.get_dataset(cfg)
+    train_loader, test_loader, train_dst, gene_list = dataset.get_dataset(cfg)
     # print("Dataset loaded in run_main")
-    cfg.data.num_features_transcripts = train_dst.num_features_transcripts
-    cfg.data.num_features_proteins = train_dst.num_features_proteins
+    # cfg.data.num_features_transcripts = train_dst.num_features_transcripts
+    # cfg.data.num_features_proteins = train_dst.num_features_proteins
 
     # cfg.gene.gene_names = gene_names
-    cfg.gene.gene_list = gene_list
+    # cfg.gene.gene_list = gene_list
 
     model = NDSNet(cfg)
 

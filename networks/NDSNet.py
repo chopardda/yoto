@@ -132,7 +132,7 @@ class NDSNet(pl.LightningModule):
         #     data = data_transcript
         # else:
         #     data = data_protein
-        data, labels = batch
+        data, _, labels = batch
         # data = torch.tensor(data, device=self.cfg.model.device)
 
         logits_out, topk_mask = self(data, True)

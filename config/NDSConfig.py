@@ -1,7 +1,8 @@
 from dataclasses import dataclass, field
 
 from omegaconf import MISSING
-from typing import Dict, List
+from typing import Dict, List, Any
+from utils.dataset import get_dataset_MMA, get_dataset_hcy, get_dataset_COVID, get_dataset_VISp
 
 # -------------------------------------------------------------------------------
 # Logging configuration
@@ -58,6 +59,8 @@ class VISpDataConfig(DataConfig):
     load_df: bool = False
     save_df: bool = False
 
+    modality: str = "rna"
+
     num_features_transcripts: int = 1000
     # num_features_proteins: int = 10000
 
@@ -96,6 +99,8 @@ class COVIDDataConfig(DataConfig):
     df_name: str = 'covid'
     load_df: bool = False
     save_df: bool = False
+
+    modality: str = "rna"
     
     num_features_transcripts: int = 10000
     # num_features_proteins: int = 10000
@@ -127,7 +132,7 @@ class MMADataConfig(DataConfig):
 
     dir_data: str = "data"
     fn_data: str = "integrated_filtered_wo_genomics_only_samples.h5mu"
-    use_rna: bool = True
+    modality: str = "rna"
     layer_rna: str = "counts"
     layer_protein: str = "raw_counts"
 
@@ -178,7 +183,7 @@ class HCYDataConfig(DataConfig):
 
     dir_data: str = "data"
     fn_data: str = "hcyomics_integrated_filtered_core.h5mu"
-    use_rna: bool = True
+    modality: str = "rna"
     layer_rna: str = "counts"
     layer_protein: str = "raw_counts"
 
@@ -219,16 +224,18 @@ class HCYDataConfig(DataConfig):
 
 @dataclass
 class GeneConfig:
-    use_rna: bool = True
-    data_name: str = MISSING
-
-    apriori_genes: List[str] = field(init=False)
     # To be used when we have both transcriptomics and proteomics
-    selected_apriori: str = "empty"
+    apriori_genes_transcript: List[str] = field(default_factory=list)
+    apriori_genes_protein: List[str] = field(default_factory=list)
+    gene_list_transcript: List[str] = field(default_factory=list)
+    gene_list_protein: List[str] = field(default_factory=list)
+    gene_names_transcript: Dict[str, str] = field(default_factory=dict)
+    gene_names_protein: Dict[str, str] = field(default_factory=dict)
 
-    # When only working with one type of data 
-    gene_list: List[str] = MISSING 
-    gene_names: Dict[str, str] = MISSING 
+    # Initialize gene_list to be used during the run
+    apriori_genes: List[str] = field(default_factory=list)
+    gene_list: List[str] = field(default_factory=list)
+    gene_names: Dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -237,8 +244,12 @@ class AprioriGeneConfig(GeneConfig):
     from_file: bool = False
     path_genes: str = ""
     from_outrider: bool = False
-    use_rna: bool = True
-    data_name: str = MISSING
+    
+    # To be used when we have both transcriptomics and proteomics
+    gene_list_transcript: List[str] = field(init=False)
+    gene_list_protein: List[str] = field(init=False)
+
+    # Initialize gene_list to be used during the run
     gene_list: List[str] = field(init=False)
 
 
@@ -250,8 +261,6 @@ class RandomGeneConfig(GeneConfig):
     from_file: bool = False
     path_genes: str = ""
     from_outrider: bool = False
-    use_rna: bool = True
-    data_name: str = MISSING
 
 
 @dataclass
@@ -260,8 +269,6 @@ class AdditionalGeneConfig(GeneConfig):
     from_file: bool = False
     path_genes: str = ""
     from_outrider: bool = False
-    use_rna: bool = True
-    data_name: str = MISSING
 
 
 @dataclass
@@ -270,8 +277,6 @@ class AllGeneConfig(GeneConfig):
     from_file: bool = False
     path_genes: str = ""
     from_outrider: bool = False
-    use_rna: bool = True
-    data_name: str = MISSING
 
 
 # -------------------------------------------------------------------------------
