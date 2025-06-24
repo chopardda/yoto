@@ -265,18 +265,18 @@ class NDSNet(pl.LightningModule):
         topk_mask_mean = torch.cat(topk_mask_all, dim=0).mean(dim=0)
         data = [
             [label, val.item()]
-            for (label, val) in zip(self.cfg.gene.gene_list, topk_mask_mean)
+            for (label, val) in zip(self.cfg.gene.gene_list_transcript, topk_mask_mean) # TODO: only implemented for transcriptomics
         ]
 
         if self.current_epoch >= self.cfg.model.n_epochs-1:
             topk_indices = torch.topk(topk_mask_mean, k=self.cfg.model.num_k).indices.tolist()
-            topk_genes = [self.cfg.gene.gene_list[idx] for idx in topk_indices]
+            topk_genes = [self.cfg.gene.gene_list_transcript[idx] for idx in topk_indices] # TODO: only implemented for transcriptomics
             topk_genes_path = f"{self.cfg.log.dir_results}/topk_genes_epoch_{self.current_epoch}.npy"
             np.save(topk_genes_path, topk_genes)
             print(f"Top {self.cfg.model.num_k} genes saved to {topk_genes_path}")
             print(f"Top {self.cfg.model.num_k} genes with highest scores: \n {topk_genes}")
             for idx in topk_indices:
-                print(f"Gene: {self.cfg.gene.gene_list[idx]}, Mask_Ratio: {topk_mask_mean[idx].item()}")
+                print(f"Gene: {self.cfg.gene.gene_list_transcript[idx]}, Mask_Ratio: {topk_mask_mean[idx].item()}") # TODO: only implemented for transcriptomics
 
     # if self.cfg.gene.use_rna:
     #         for idx, gene in enumerate(self.cfg.gene.apriori_genes_transcript):

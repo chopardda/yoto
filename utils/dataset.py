@@ -126,21 +126,32 @@ def get_dataset_MMA(cfg):
 
     # get gene lists for transcriptomics and proteomics
     if cfg.gene.name == "apriori":
-        cfg.gene.gene_list = cfg.gene.apriori_genes
+        cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
+        cfg.gene.gene_list_protein = cfg.gene.apriori_genes_protein
     elif cfg.gene.name == "additional":
         gene_list = get_genes(cfg)
-        cfg.gene.gene_list = list(
-            set(gene_list + list(cfg.gene.apriori_genes))
+        cfg.gene.gene_list_transcript = list(
+            set(gene_list + list(cfg.gene.apriori_genes_transcript))
+        )
+        cfg.gene.gene_list_protein = list(
+            set(gene_list + list(cfg.gene.apriori_genes_protein))
         )
     elif cfg.gene.name == "random":
-        random_additional_genes = get_random_subset_of_geneids(
-            path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes
+        random_additional_genes_t = get_random_subset_of_geneids(
+            path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes_transcript
         )
-        cfg.gene.gene_list = (
-            list(cfg.gene.apriori_genes) + random_additional_genes
+        cfg.gene.gene_list_transcript = (
+            list(cfg.gene.apriori_genes_transcript) + random_additional_genes_t
+        )
+        random_additional_genes_p = get_random_subset_of_geneids(   # TODO: check if this is doing the right thing, the function calls only the rna layer, not protein
+            path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes_protein
+        )
+        cfg.gene.gene_list_protein = (
+            list(cfg.gene.apriori_genes_protein) + random_additional_genes_p
         )
     elif cfg.gene.name == "all":
-        cfg.gene.gene_list = []
+        cfg.gene.gene_list_transcript = []
+        cfg.gene.gene_list_protein = []
     else:
         raise NotImplementedError
 
@@ -151,15 +162,20 @@ def get_dataset_MMA(cfg):
     )
 
     # check if genes are in the data
-    cfg.gene.gene_list = check_genes(transcript_df, cfg.gene.gene_list)
-    print("Number of additional/apriori/random genes in transcript_df: ", len(cfg.gene.gene_list))
-
+    cfg.gene.gene_list_transcript = check_genes(
+        transcript_df, cfg.gene.gene_list_transcript
+    )
+    print("Number of additional/apriori/random genes in transcript_df: ", len(cfg.gene.gene_list_transcript))
+    cfg.gene.gene_list_protein = check_genes(protein_df, cfg.gene.gene_list_protein)
+    print("Number of additional/apriori/random genes in protein_df: ", len(cfg.gene.gene_list_protein))
+    
     # shuffle data
     transcript_df, labels = shuffle_data(
         transcript_df, labels, seed=cfg.seed)
 
     # gene names
-    geneid_names = get_hgnc_names(path_data, cfg.gene.gene_list)
+    geneid_names_transcript = get_hgnc_names(path_data, cfg.gene.gene_list_transcript)
+    geneid_names_protein = get_hgnc_names(path_data, cfg.gene.gene_list_protein)
 
     # get dataset and dataloader for train and test set
     train_dst = NDSData(cfg, transcript_df, protein_df, labels, train=True)
@@ -189,7 +205,7 @@ def get_dataset_MMA(cfg):
         num_workers=cfg.data.num_workers,
         drop_last=False,
     )
-    return train_loader, test_loader, train_dst, geneid_names
+    return train_loader, test_loader, train_dst, geneid_names_transcript, geneid_names_protein
 
 
 def get_random_subset_of_geneids(fn_data, num_genes, apriori_genes):
@@ -685,19 +701,6 @@ class HCYData(Dataset):
 # ---------------------------------------------------------------------------------------------------
 
 def get_dataset_COVID(cfg):
-    # if cfg.gene.name == "apriori":
-    #     cfg.gene.gene_list = cfg.gene.apriori_genes
-    # elif cfg.gene.name == "additional":
-    #     gene_list = get_genes(cfg)
-    #     cfg.gene.gene_list = list(set(gene_list + list(cfg.gene.apriori_genes)))
-    # elif cfg.gene.name == "random":
-    #     random_additional_genes = get_random_subset_of_geneids(
-    #         path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes
-    #     )
-    #     cfg.gene.gene_list = list(cfg.gene.apriori_genes) + random_additional_genes
-    # else:
-    #     raise NotImplementedError
-
     # load preprocessed data
     if cfg.data.load_df:
         print('Loading existing dataframe')
@@ -709,9 +712,30 @@ def get_dataset_COVID(cfg):
     else:
         transcript_df, labels, mappings = load_COVID_data(cfg)
 
-    # selected columns
-    cfg.gene.gene_list = list(transcript_df.columns)
-    # cfg.gene.names =                                      CHECK: is this needed?
+    # get gene lists for transcriptomics and proteomics
+    if cfg.gene.name == "apriori":
+        cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
+    elif cfg.gene.name == "additional":
+        gene_list = get_genes(cfg)
+        cfg.gene.gene_list_transcript = list(
+            set(gene_list + list(cfg.gene.apriori_genes_transcript))
+        )
+    elif cfg.gene.name == "random":
+        random_additional_genes_t = get_random_subset_of_geneids_from_df(
+            transcript_df, cfg.gene.num_random_genes, cfg.gene.apriori_genes_transcript
+        )
+        cfg.gene.gene_list_transcript = (
+            list(cfg.gene.apriori_genes_transcript) + random_additional_genes_t
+        )
+    elif cfg.gene.name == "all":
+        cfg.gene.gene_list_transcript = []
+    else:
+        raise NotImplementedError
+
+    # check if genes are in the data
+    cfg.gene.gene_list_transcript = check_genes(
+        transcript_df, cfg.gene.gene_list_transcript
+    )
 
     # shuffle data
     transcript_df, labels = shuffle_data(
@@ -746,7 +770,7 @@ def get_dataset_COVID(cfg):
         num_workers=cfg.data.num_workers,
         drop_last=True,
     )
-    return train_loader, test_loader, train_dst, cfg.gene.gene_list
+    return train_loader, test_loader, train_dst, cfg.gene.gene_list_transcript,  None  # No protein data for COVID
 
 
 def load_COVID_data(cfg):
@@ -918,6 +942,12 @@ def load_COVID_data(cfg):
     return rna_df, labels, None
 
 
+def get_random_subset_of_geneids_from_df(df, num_genes, apriori_genes):
+    all_geneids = list(df.columns)
+    geneids_wo_apriori = [x for x in all_geneids if x not in apriori_genes]
+    subset_geneids = np.random.choice(geneids_wo_apriori, size=num_genes, replace=True)
+    return list(subset_geneids)
+
 # ---------------------------------------------------------------------------------------------------
 # VISp dataset
 # ---------------------------------------------------------------------------------------------------
@@ -929,18 +959,6 @@ def get_dataset_VISp(cfg):
     :param cfg: Configuration object containing dataset parameters.
     :return: Preprocessed transcriptomic data, labels, and mappings.
     """
-    if cfg.gene.name == "apriori":
-        cfg.gene.gene_list = cfg.gene.apriori_genes
-    elif cfg.gene.name == "additional":
-        gene_list = get_genes(cfg)
-        cfg.gene.gene_list = list(set(gene_list + list(cfg.gene.apriori_genes)))
-    elif cfg.gene.name == "random":
-        random_additional_genes = get_random_subset_of_geneids(
-            path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes
-        )
-        cfg.gene.gene_list = list(cfg.gene.apriori_genes) + random_additional_genes
-    else:
-        raise NotImplementedError
 
     if cfg.data.load_df:
         print('Loading existing dataframe')
@@ -958,9 +976,30 @@ def get_dataset_VISp(cfg):
             h5ad_file=path_data, label_names=cfg.data.task_names, mode=cfg.data.mode
         )
 
-    # selected columns
-    gene_list = list(transcript_df.columns) # DC: changed gene_name (dict) -> gene_list (list)
-    # cfg.gene.names =                                      CHECK: is this needed?
+    # get gene lists for transcriptomics and proteomics
+    if cfg.gene.name == "apriori":
+        cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
+    elif cfg.gene.name == "additional":
+        gene_list = get_genes(cfg)
+        cfg.gene.gene_list_transcript = list(
+            set(gene_list + list(cfg.gene.apriori_genes_transcript))
+        )
+    elif cfg.gene.name == "random":
+        random_additional_genes_t = get_random_subset_of_geneids_from_df(
+            transcript_df, cfg.gene.num_random_genes, cfg.gene.apriori_genes_transcript
+        )
+        cfg.gene.gene_list_transcript = (
+            list(cfg.gene.apriori_genes_transcript) + random_additional_genes_t
+        )
+    elif cfg.gene.name == "all":
+        cfg.gene.gene_list_transcript = []
+    else:
+        raise NotImplementedError
+
+    # check if genes are in the data
+    cfg.gene.gene_list_transcript = check_genes(
+        transcript_df, cfg.gene.gene_list_transcript
+    )
 
     transcript_df, labels = shuffle_data(
         transcript_df, labels, seed=cfg.seed
@@ -974,7 +1013,6 @@ def get_dataset_VISp(cfg):
         os.makedirs(cfg.data.preprocess_data_folder, exist_ok=True)
         to_save.write(path_data)
         
-    # geneid_names = get_hgnc_names(path_data, gene_list) # TOASK Thomas: What do we need this in this new experiment?
     train_dst = VISpData(cfg, transcript_df, labels, train=True)
     scaler = train_dst.scaler if cfg.data.scale_data else None
     test_dst = VISpData(cfg, transcript_df, labels, train=False, scaler=scaler)
@@ -993,8 +1031,7 @@ def get_dataset_VISp(cfg):
         num_workers=cfg.data.num_workers,
         drop_last=True,
     )
-    # return train_loader, test_loader, train_dst, cfg.gene.gene_list, None # only one modality
-    return train_loader, test_loader, train_dst, list(gene_list)
+    return train_loader, test_loader, train_dst, cfg.gene.gene_list_transcript, None  # only one modality
 
 
 class VISpData(Dataset):
@@ -1002,8 +1039,11 @@ class VISpData(Dataset):
     Dataset class for the VISp dataset.
     """
     def __init__(self, cfg, transcript_df, labels, train, scaler=None):
-        # transcript_df = transcript_df[cfg.gene.gene_list]
         self.cfg = cfg
+
+        # get df and labels
+        if not cfg.gene.name == "all":
+            transcript_df = transcript_df[cfg.gene.gene_list_transcript]    
         self.targets_log_transform = cfg.data.targets_log_transform
         self.y = select_task_labels(cfg, labels)
         self.X = transcript_df.astype("float32")
@@ -1039,7 +1079,7 @@ class VISpData(Dataset):
                 labels[str_t] = (torch.tensor(self.labels[str_t].iloc[idx]) + 1).log()
             else:
                 labels[str_t] = torch.tensor(self.labels[str_t].iloc[idx])
-        return torch.tensor(self.data[idx, :]), labels
+        return torch.tensor(self.data[idx, :]), [], labels    # No protein data in VISp dataset, so empty list for protein features
     
 
 def load_VISp_data(

@@ -33,10 +33,11 @@ data:
   dir_data: "../multi-omics-project/data/"
   fn_data: "GSE154567_RAW"                            # used if load_df = False
   load_df: True                                       # if true --> load saved df instead, NOT the one specified in fn_data
-  preprocess_data_folder: "data/"                     # where prepocessed and saved df is
+  preprocess_data_folder: "../multi-omics-project/data/"                     # where prepocessed and saved df is
   preprocess_data_file: "mtl_covid_data.h5ad"         # preprocessed df file
   save_df: False                                      # if true --> save the df to preprocess_data_file  
 
+  modality: "rna"               # modality of the data, only "rna" is supported for COVID
   X_transform: "raw"            # transformation to apply to the transcriptomic data ["raw", "log1p", "minmax"]   
   scale_data: False             # Whether to use StandardScaler on the features                          
 

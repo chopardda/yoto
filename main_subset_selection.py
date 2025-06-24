@@ -1,9 +1,8 @@
 import os
 import wandb
 import hydra
+from omegaconf import OmegaConf
 from hydra.core.config_store import ConfigStore
-from omegaconf import OmegaConf, DictConfig, MissingMandatoryValue
-
 
 import torch
 import pytorch_lightning as pl
@@ -24,6 +23,7 @@ from config.NDSConfig import RandomGeneConfig
 from networks.NDSNet import NDSNet
 from utils import dataset
 from utils.apriori_genes import important_genes_dict
+from utils.utils import print_dict
 
 
 cs = ConfigStore.instance()
@@ -41,22 +41,6 @@ cs.store(name="base_config", node=NDSConfig)
 torch.use_deterministic_algorithms(False)
 torch.backends.cudnn.deterministic = False
 
-def print_dict(d, indent=0):
-    """Recursively and safely print an OmegaConf dictionary, handling missing values."""
-    for key in d:
-        try:
-            value = d[key]
-        except MissingMandatoryValue:
-            print("  " * indent + f"{key}: MISSING")
-            continue
-
-        if isinstance(value, DictConfig):
-            print("  " * indent + f"{key}:")
-            print_dict(value, indent + 4)
-        else:
-            print("  " * indent + f"{key}: {value}")
-
-
 
 @hydra.main(version_base=None, config_path="config", config_name="config")
 def run_main(cfg: NDSConfig):
@@ -67,23 +51,12 @@ def run_main(cfg: NDSConfig):
     pl.seed_everything(cfg.seed, workers=True)
 
     # Set the apriori gene set based on the configuration 
-    if cfg.data.name in ["mma", "hcy"]:
-        # For MMA and HCY datasets, there is both transcript and protein data
-        cfg.gene.apriori_genes_transcript = important_genes_dict[cfg.data.name]["rna"]
-        cfg.gene.apriori_genes_protein = important_genes_dict[cfg.data.name]["protein"]
-        if cfg.gene.name == "apriori":
-            cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
-            cfg.gene.gene_list_protein = cfg.gene.apriori_genes_protein
-        # Set gene_list based on the selected modality
-        if cfg.data.modality == "rna":
-            cfg.gene.gene_list = cfg.gene.gene_list_transcript
-        elif cfg.data.modality == "protein":
-            cfg.gene.gene_list = cfg.gene.gene_list_protein
+    cfg.gene.apriori_genes_transcript = important_genes_dict[cfg.data.name]["rna"]
+    cfg.gene.apriori_genes_protein = important_genes_dict[cfg.data.name]["protein"]
+    if cfg.gene.name == "apriori":
+        cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
+        cfg.gene.gene_list_protein = cfg.gene.apriori_genes_protein
 
-    elif cfg.data.name in  ["VISp", "COVID"]:
-        cfg.gene.apriori_genes = important_genes_dict[cfg.data.name]["rna"]
-        if cfg.gene.name == "apriori":
-            cfg.gene.gene_list = cfg.gene.apriori_genes
 
     print("=====================")
     print("=====================")
@@ -91,14 +64,16 @@ def run_main(cfg: NDSConfig):
     print("=====================")
     print("=====================")
 
-    train_loader, test_loader, train_dst, gene_list = dataset.get_dataset(cfg)
+    train_loader, test_loader, train_dst, gene_list_transcript, gene_list_protein = dataset.get_dataset(cfg)
     print("Dataset loaded in run_main")
+
+    # Set the actual number of features based on the dataset
     cfg.data.num_features_transcripts = train_dst.num_features_transcripts
     cfg.data.num_features_proteins = train_dst.num_features_proteins
+    print(f"Number of transcript features: {cfg.data.num_features_transcripts}")
+    print(f"Number of protein features: {cfg.data.num_features_proteins}")
 
-    # cfg.gene.gene_names = gene_names
-    # cfg.gene.gene_list = gene_list
-
+    #  Initialize the model with the configuration
     model = NDSNet(cfg)
 
     # train the model (hint: here are some helpful Trainer arguments for rapid idea iteration)
@@ -142,4 +117,4 @@ def run_main(cfg: NDSConfig):
 
 
 if __name__ == "__main__":
-    run_main()
+     run_main()

@@ -224,18 +224,12 @@ class HCYDataConfig(DataConfig):
 
 @dataclass
 class GeneConfig:
-    # To be used when we have both transcriptomics and proteomics
     apriori_genes_transcript: List[str] = field(default_factory=list)
     apriori_genes_protein: List[str] = field(default_factory=list)
     gene_list_transcript: List[str] = field(default_factory=list)
     gene_list_protein: List[str] = field(default_factory=list)
     gene_names_transcript: Dict[str, str] = field(default_factory=dict)
     gene_names_protein: Dict[str, str] = field(default_factory=dict)
-
-    # Initialize gene_list to be used during the run
-    apriori_genes: List[str] = field(default_factory=list)
-    gene_list: List[str] = field(default_factory=list)
-    gene_names: Dict[str, str] = field(default_factory=dict)
 
 
 @dataclass
@@ -245,13 +239,8 @@ class AprioriGeneConfig(GeneConfig):
     path_genes: str = ""
     from_outrider: bool = False
     
-    # To be used when we have both transcriptomics and proteomics
     gene_list_transcript: List[str] = field(init=False)
     gene_list_protein: List[str] = field(init=False)
-
-    # Initialize gene_list to be used during the run
-    gene_list: List[str] = field(init=False)
-
 
 
 @dataclass

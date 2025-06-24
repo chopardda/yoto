@@ -38,7 +38,8 @@ important_genes_dict = {
     },
 
     "covid": {
-        "rna": []
+        "rna": [],
+        "protein": [],
     },
 
     "VISp": {
@@ -118,9 +119,9 @@ important_genes_dict = {
             "Chat", 
             "Crispld2", 
             "Col15a1", 
-            "Pde1a"]
+            "Pde1a"],
+        "protein": [],
     },
-
     "hcy": {
         "rna": [],
         "protein": []
