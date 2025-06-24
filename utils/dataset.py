@@ -379,8 +379,8 @@ class NDSData(Dataset):
         self.label_names = list(self.y.columns)
         self.feature_names_transcripts = list(transcript_df.columns)
         self.feature_names_proteins = list(protein_df.columns)
-        self.num_samples, self.num_features_transcript = self.X_transcript.shape
-        self.num_features_protein = self.X_protein.shape[1]
+        self.num_samples, self.num_features_transcripts = self.X_transcript.shape
+        self.num_features_proteins = self.X_protein.shape[1]
 
         # split and scale data
         if train:

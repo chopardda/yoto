@@ -6,9 +6,17 @@ class Encoder(nn.Module):
     def __init__(self, cfg):
         super(Encoder, self).__init__()
 
+        if cfg.model.use_only_sel_genes:
+            input_dim = cfg.model.num_k
+        else:
+            if cfg.data.modality == "rna":
+                input_dim = cfg.data.num_features_transcripts
+            elif cfg.data.modality == "protein":
+                input_dim = cfg.data.num_features_proteins
+
         module_init = []
         module_init.append(
-            nn.Linear(cfg.data.num_features_transcripts, cfg.model.hidden_dim),
+            nn.Linear(input_dim, cfg.model.hidden_dim),
         )
         module_init.append(
             nn.ReLU(True),

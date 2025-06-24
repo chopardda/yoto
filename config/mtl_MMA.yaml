@@ -7,7 +7,7 @@ defaults:
   - _self_
 
 model:
-  batch_size: 32
+  batch_size: 2
   lr: 1e-3
   n_epochs: 500
   n_epochs_warmup: 250
@@ -16,7 +16,7 @@ model:
   use_dropout: True
   num_hidden_layers: 4
   hard_samples: True
-  n_mc: 10
+  n_mc: 1
   num_k: 22
   task_hidden_layers: {"case": 2, "failure_to_thrive": 2, "onset_age": 2, "OHCblPlus": 4, "mmut": 4, "mut_category": 2}
   init_temp: 1.0

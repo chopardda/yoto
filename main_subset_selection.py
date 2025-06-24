@@ -92,9 +92,9 @@ def run_main(cfg: NDSConfig):
     print("=====================")
 
     train_loader, test_loader, train_dst, gene_list = dataset.get_dataset(cfg)
-    # print("Dataset loaded in run_main")
-    # cfg.data.num_features_transcripts = train_dst.num_features_transcripts
-    # cfg.data.num_features_proteins = train_dst.num_features_proteins
+    print("Dataset loaded in run_main")
+    cfg.data.num_features_transcripts = train_dst.num_features_transcripts
+    cfg.data.num_features_proteins = train_dst.num_features_proteins
 
     # cfg.gene.gene_names = gene_names
     # cfg.gene.gene_list = gene_list

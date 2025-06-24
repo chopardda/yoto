@@ -79,11 +79,11 @@ class VISpDataConfig(DataConfig):
     )
     task_types: Dict[str, str] = field(
         default_factory=lambda: {
-            "cell_types_25": "classification",
-            "cell_types_50": "classification",
-            "cell_types_98": "classification",
-            "cluster": "classification",
-            "subclass": "classification",
+            "cell_types_25": "mc_classification",
+            "cell_types_50": "mc_classification",
+            "cell_types_98": "mc_classification",
+            "cluster": "mc_classification",
+            "subclass": "mc_classification",
         }
     )
 
@@ -118,9 +118,9 @@ class COVIDDataConfig(DataConfig):
     )
     task_types: Dict[str, str] = field(
         default_factory=lambda: {
-            "celltype5": "classification", # 9-class classification 
-            "group": "classification", # 3-class classification (moderate/severe/recovery)
-            "patient": "classification",
+            "celltype5": "mc_classification", # 9-class classification 
+            "group": "mc_classification", # 3-class classification (moderate/severe/recovery)
+            "patient": "binary_classification",
         }
     )
 
@@ -163,12 +163,12 @@ class MMADataConfig(DataConfig):
     task_types: Dict[str, str] = field(
         default_factory=lambda: {
             "OHCblPlus": "regression",
-            "OHCblPlus_clf": "classification",
-            "case": "classification",
-            "mma_group": "classification",
-            "mut_category": "classification",
-            "failure_to_thrive": "classification",
-            "cCSS": "classification", # ordinal classification
+            "OHCblPlus_clf": "binary_classification",
+            "case": "binary_classification",
+            "mma_group": "mc_classification",
+            "mut_category": "mc_classification",
+            "failure_to_thrive": "binary_classification",
+            "cCSS": "mc_classification", # ordinal classification
             "onset_age": "regression",
             "mmut": "regression",
             "AdoCblPlus": "regression", 

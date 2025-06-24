@@ -22,30 +22,29 @@ class NDSNet(pl.LightningModule):
         self.cfg = cfg
         self.save_hyperparameters()
 
-        # if cfg.gene.use_rna:
-        #     self.num_features = cfg.data.num_features_transcripts
-        # else:
-        #     self.num_features = cfg.data.num_features_proteins
+        if cfg.data.modality == "rna":
+            self.num_features = cfg.data.num_features_transcripts
+        elif cfg.data.modality == "protein":
+            self.num_features = cfg.data.num_features_proteins
 
         self.log_score = nn.Parameter(
             torch.empty(
-                # size=(1, self.num_features),
-                size=(1, cfg.data.num_features_transcripts),
+                size=(1, self.num_features),
                 device=cfg.model.device,
                 requires_grad=True,
             )
         )
-        # if cfg.model.use_gene_embeddings:
-        #     self.gene_embedding = torch.nn.Parameter(
-        #         torch.zeros(
-        #             (1, self.num_features),
-        #             device=cfg.model.device,
-        #             requires_grad=True,
-        #         )
-        #     )
+        if cfg.model.use_gene_embeddings:
+            self.gene_embedding = torch.nn.Parameter(
+                torch.zeros(
+                    (1, self.num_features),
+                    device=cfg.model.device,
+                    requires_grad=True,
+                )
+            )
 
         #--DC: removed in TMS' version
-        # const_scores_initializer = "zeros"
+        # const_scores_initializer = "normal"
         # initializer = self.get_initializer(const_scores_initializer)
         # with torch.no_grad():
         #     initializer(self.log_score)
@@ -63,10 +62,10 @@ class NDSNet(pl.LightningModule):
         self.validation_outputs = []
         # Store final scores
         # self.register_buffer("final_acc", torch.tensor(0))
-        # self.register_buffer("topk_mask", torch.ones((self.num_features)))
-        self.register_buffer(
-            "topk_mask", torch.ones((cfg.data.num_features_transcripts))
-        )
+        self.register_buffer("topk_mask", torch.ones((self.num_features)))
+        # self.register_buffer(
+        #     "topk_mask", torch.ones((cfg.data.num_features_transcripts))
+        # )
 
     def compute_loss(self, str_partition, logits, labels):
         # mc at test time is similar to ensemble, do we want this?
@@ -112,12 +111,10 @@ class NDSNet(pl.LightningModule):
         return losses
 
     def training_step(self, batch, batch_idx):
-        # data_transcript, data_protein, labels = batch
-        # if self.cfg.gene.use_rna:
-        #     data = data_transcript
-        # else:
-        #     data = data_protein
-        data, labels = batch
+        if self.cfg.data.modality == "rna":
+            data, _, labels = batch
+        elif self.cfg.data.modality == "protein":
+            _, data, labels = batch
         # data = data.to()device=self.cfg.model.device)
 
         logits_out, _ = self(data, True) #--DC: from TMS False->True
@@ -125,14 +122,13 @@ class NDSNet(pl.LightningModule):
         loss = losses.mean()
         self.log("train/loss", loss)
         return loss
-
+    
+    # TODO from Thomas: remove mc samples from validation/testing
     def validation_step(self, batch, batch_idx):
-        # data_transcript, data_protein, labels = batch
-        # if self.cfg.gene.use_rna:
-        #     data = data_transcript
-        # else:
-        #     data = data_protein
-        data, _, labels = batch
+        if self.cfg.data.modality == "rna":
+            data, _, labels = batch
+        elif self.cfg.data.modality == "protein":
+            _, data, labels = batch
         # data = torch.tensor(data, device=self.cfg.model.device)
 
         logits_out, topk_mask = self(data, True)
@@ -186,7 +182,7 @@ class NDSNet(pl.LightningModule):
             labels_mask_t = torch.masked_select(labels_all[str_t], mask_t)
             labels_mask_t = labels_mask_t.repeat(n_mc)
             mask_t = mask_t.repeat(n_mc)
-            if self.cfg.data.task_types[str_t] == "classification":
+            if self.cfg.data.task_types[str_t].endswith("classification"):
                 if logits_all[str_t].dim() == 1:
                     logits_mask_t = torch.masked_select(
                         logits_all[str_t].unsqueeze(1),
@@ -214,23 +210,27 @@ class NDSNet(pl.LightningModule):
                     #     torch.argmax(logits_all[str_t], dim=1).cpu().numpy(),
                     # )
                 else:
-                    auroc_metric = BinaryAUROC(thresholds=None)
-                    auroc = auroc_metric(
-                        logits_mask_t,
-                        labels_mask_t,
-                    )
+                    pass 
+                    # TODO: Fix this, it does not work
+
+                    # auroc_metric = BinaryAUROC(thresholds=None)
+                    # auroc = auroc_metric(
+                    #     logits_mask_t,
+                    #     labels_mask_t,
+                    # )
+
                     # acc_t = accuracy_score(
                     #     labels_all[str_t].cpu().repeat(self.cfg.model.n_mc),
                     #     (logits_all[str_t] > 0.5).cpu().numpy(),
                     # )
-                self.log(f"val/auroc_{str_t}", auroc)
+                # self.log(f"val/auroc_{str_t}", auroc)
 
                 # acc_t = accuracy_score(
                 #     labels_all[str_t].cpu().repeat(self.cfg.model.n_mc),
                 #     torch.argmax(logits_all[str_t], dim=1).cpu().numpy(),
                 # )
                 # self.final_acc[idx] = torch.tensor(acc_t)
-                self.log(f"val/acc_{str_t}", torch.tensor(acc_t))
+                # self.log(f"val/acc_{str_t}", torch.tensor(acc_t))
                 
             elif self.cfg.data.task_types[str_t] == "regression":
                 logits_mask_t = torch.masked_select(
@@ -260,7 +260,7 @@ class NDSNet(pl.LightningModule):
                 raise NotImplementedError
 
         log_scores_sorted, _ = torch.sort(self.log_score.data.clone(), descending=True)
-        topk_score = log_scores_sorted[0, self.cfg.model.num_k]
+        topk_score = log_scores_sorted[0, :self.cfg.model.num_k]
 
         topk_mask_mean = torch.cat(topk_mask_all, dim=0).mean(dim=0)
         data = [
