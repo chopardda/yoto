@@ -1,0 +1,65 @@
+defaults:
+  - base_config
+  - data: mma
+  - log: log
+  - model: model
+  - gene: random
+  - _self_
+
+log:
+  wandb_entity: "thomassutter"
+  wandb_group: "nds"
+  wandb_local_instance: False
+  wandb_project_name: "gene_selection_debug"
+  debug: False
+  wandb_log_freq: 25
+
+model:
+  batch_size: 4
+  lr: 1e-5
+  n_epochs: 1500
+  n_epochs_warmup: 0
+  n_epochs_k_annealing: 0
+  num_k: 22
+  use_batchnorm: False
+  use_dropout: True
+  num_hidden_layers: 10
+  hard_samples: True
+  n_mc: 20
+  add_gumbel_noise: True
+  task_hidden_layers:
+    {
+      "case": 2,
+      "failure_to_thrive": 2,
+      "onset_age": 2,
+      "OHCblPlus": 3,
+      "OHCblPlus_clf": 3,
+      "mmut": 3,
+      "mut_category": 3,
+    }
+  init_temp: 10.0
+  final_temp: 0.1
+  use_gene_embeddings: True
+  use_only_sel_genes: False
+
+data:
+  dir_data: "/usr/scratch/projects/nds/data"
+  fn_data: "integrated_filtered_wo_genomics_only_samples.h5mu"
+  modality: "rna" # modality of the data, can be "rna", "protein", or "both" (not implemented yet)
+  layer_rna: "counts" # which data layer to use for transcriptomic data
+  layer_protein: "raw_counts" # which data layer to use for protein data
+  X_transform: "log1p" # transformation to apply to the transcriptomic data ["raw", "log1p", "minmax"]
+  scale_data: True # Whether to use StandardScaler on the features
+  # task_names: ["case", "mut_category", "OHCblPlus"]
+  task_names: ["mut_category", "OHCblPlus"]
+  task_types:
+    {
+      "case": "binary_classification",
+      "failure_to_thrive": "binary_classification",
+      "onset_age": "regression",
+      "OHCblPlus": "regression",
+      "OHCblPlus_clf": "binary_classification",
+      "mmut": "regression",
+      "mut_category": "mc_classification",
+    }
+  targets_log_transform: ["mmut", "OHCblPlus"]

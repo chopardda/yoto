@@ -1,14 +1,18 @@
 import math
 
-from sklearn.metrics import accuracy_score
+import numpy as np
 import torch
 from torch import nn
 from torchmetrics.classification import BinaryAUROC
 from torchmetrics.classification import MulticlassAUROC
-from torchmetrics.regression import R2Score, MeanSquaredError, MeanAbsoluteError, PearsonCorrCoef
+from torchmetrics.regression import (
+    R2Score,
+    MeanSquaredError,
+    MeanAbsoluteError,
+    PearsonCorrCoef,
+)
 
 import pytorch_lightning as pl
-import wandb
 
 from networks.Encoder import Encoder, TaskEncoder
 from drpm.pl import PL
@@ -43,7 +47,7 @@ class NDSNet(pl.LightningModule):
                 )
             )
 
-        #--DC: removed in TMS' version
+        # --DC: removed in TMS' version
         # const_scores_initializer = "normal"
         # initializer = self.get_initializer(const_scores_initializer)
         # with torch.no_grad():
@@ -117,12 +121,12 @@ class NDSNet(pl.LightningModule):
             _, data, labels = batch
         # data = data.to()device=self.cfg.model.device)
 
-        logits_out, _ = self(data, True) #--DC: from TMS False->True
+        logits_out, _ = self(data, True)  # --DC: from TMS False->True
         losses = self.compute_loss("train", logits_out, labels)
         loss = losses.mean()
         self.log("train/loss", loss)
         return loss
-    
+
     # TODO from Thomas: remove mc samples from validation/testing
     def validation_step(self, batch, batch_idx):
         if self.cfg.data.modality == "rna":
@@ -205,33 +209,17 @@ class NDSNet(pl.LightningModule):
                         thresholds=None,
                     )
                     auroc = auroc_metric(logits_mask_t, labels_mask_t)
-                    # acc_t = accuracy_score(
-                    #     labels_all[str_t].cpu().repeat(self.cfg.model.n_mc),
-                    #     torch.argmax(logits_all[str_t], dim=1).cpu().numpy(),
-                    # )
                 else:
-                    pass 
-                    # TODO: Fix this, it does not work
+                    print(str_t)
+                    auroc_metric = BinaryAUROC(thresholds=None)
+                    print(labels_mask_t)
+                    print(labels_mask_t.all(), labels_mask_t.any())
+                    auroc = auroc_metric(
+                        logits_mask_t,
+                        labels_mask_t,
+                    )
+                self.log(f"val/auroc_{str_t}", auroc)
 
-                    # auroc_metric = BinaryAUROC(thresholds=None)
-                    # auroc = auroc_metric(
-                    #     logits_mask_t,
-                    #     labels_mask_t,
-                    # )
-
-                    # acc_t = accuracy_score(
-                    #     labels_all[str_t].cpu().repeat(self.cfg.model.n_mc),
-                    #     (logits_all[str_t] > 0.5).cpu().numpy(),
-                    # )
-                # self.log(f"val/auroc_{str_t}", auroc)
-
-                # acc_t = accuracy_score(
-                #     labels_all[str_t].cpu().repeat(self.cfg.model.n_mc),
-                #     torch.argmax(logits_all[str_t], dim=1).cpu().numpy(),
-                # )
-                # self.final_acc[idx] = torch.tensor(acc_t)
-                # self.log(f"val/acc_{str_t}", torch.tensor(acc_t))
-                
             elif self.cfg.data.task_types[str_t] == "regression":
                 logits_mask_t = torch.masked_select(
                     logits_all[str_t],
@@ -260,83 +248,68 @@ class NDSNet(pl.LightningModule):
                 raise NotImplementedError
 
         log_scores_sorted, _ = torch.sort(self.log_score.data.clone(), descending=True)
-        topk_score = log_scores_sorted[0, :self.cfg.model.num_k]
+        topk_score = log_scores_sorted[0, : self.cfg.model.num_k]
 
         topk_mask_mean = torch.cat(topk_mask_all, dim=0).mean(dim=0)
         data = [
             [label, val.item()]
-            for (label, val) in zip(self.cfg.gene.gene_list_transcript, topk_mask_mean) # TODO: only implemented for transcriptomics
+            for (label, val) in zip(
+                self.cfg.gene.gene_list_transcript, topk_mask_mean
+            )  # TODO: only implemented for transcriptomics
         ]
 
-        if self.current_epoch >= self.cfg.model.n_epochs-1:
-            topk_indices = torch.topk(topk_mask_mean, k=self.cfg.model.num_k).indices.tolist()
-            topk_genes = [self.cfg.gene.gene_list_transcript[idx] for idx in topk_indices] # TODO: only implemented for transcriptomics
-            topk_genes_path = f"{self.cfg.log.dir_results}/topk_genes_epoch_{self.current_epoch}.npy"
+        if self.current_epoch >= self.cfg.model.n_epochs - 1:
+            topk_indices = torch.topk(
+                topk_mask_mean, k=self.cfg.model.num_k
+            ).indices.tolist()
+            topk_genes = [
+                self.cfg.gene.gene_list_transcript[idx] for idx in topk_indices
+            ]  # TODO: only implemented for transcriptomics
+            topk_genes_path = (
+                f"{self.cfg.log.dir_results}/topk_genes_epoch_{self.current_epoch}.npy"
+            )
             np.save(topk_genes_path, topk_genes)
             print(f"Top {self.cfg.model.num_k} genes saved to {topk_genes_path}")
-            print(f"Top {self.cfg.model.num_k} genes with highest scores: \n {topk_genes}")
+            print(
+                f"Top {self.cfg.model.num_k} genes with highest scores: \n {topk_genes}"
+            )
             for idx in topk_indices:
-                print(f"Gene: {self.cfg.gene.gene_list_transcript[idx]}, Mask_Ratio: {topk_mask_mean[idx].item()}") # TODO: only implemented for transcriptomics
+                print(
+                    f"Gene: {self.cfg.gene.gene_list_transcript[idx]}, Mask_Ratio: {topk_mask_mean[idx].item()}"
+                )  # TODO: only implemented for transcriptomics
 
-    # if self.cfg.gene.use_rna:
-    #         for idx, gene in enumerate(self.cfg.gene.apriori_genes_transcript):
-    #             gene_name = self.cfg.gene.gene_names_transcript[gene]
-    #             self.logger.log_metrics(
-    #                 {
-    #                     f"transcript_selection_mask/{gene_name}": int(
-    #                         self.log_score[0, idx] > topk_score
-    #                     )
-    #                 }
-    #             )
-    #             self.logger.log_metrics(
-    #                 {f"transcript_scores/{gene_name}": self.log_score[0, idx]}
-    #             )
-    #     else:
-    #         for idx, gene in enumerate(self.cfg.gene.apriori_genes_protein):
-    #             gene_name = self.cfg.gene.gene_names_protein[gene]
-    #             self.logger.log_metrics(
-    #                 {
-    #                     f"protein_selection_mask/{gene_name}": int(
-    #                         self.log_score[0, idx] > topk_score
-    #                     )
-    #                 }
-    #             )
-    #             self.logger.log_metrics(
-    #                 {f"protein_scores/{gene_name}": self.log_score[0, idx]}
-    #             )
+    # TODO: if want to include a priori genes
+    # data = [
+    #     [self.cfg.gene.gene_names[label], val]
+    #     # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
+    #     for (label, val) in zip(self.cfg.gene.apriori_genes, topk_mask_mean)
+    # ]
+    # TODO: if want to include all genes
+    # data = [
+    #     [gene_name, val]
+    #     for (gene_name, val) in zip(self.cfg.gene.gene_names, topk_mask_mean)
+    # ]
+    # table = wandb.Table(data=data, columns=["gene", "mask ratio"])
+    # wandb.log(
+    #     {
+    #         "mask ratio": wandb.plot.bar(
+    #             table, "gene", "mask ratio", title="Selection Mask"
+    #         )
+    #     }
+    # )
 
-        # TODO: if want to include a priori genes
-        # data = [
-        #     [self.cfg.gene.gene_names[label], val]
-        #     # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
-        #     for (label, val) in zip(self.cfg.gene.apriori_genes, topk_mask_mean)
-        # ]
-        # TODO: if want to include all genes
-        # data = [
-        #     [gene_name, val]
-        #     for (gene_name, val) in zip(self.cfg.gene.gene_names, topk_mask_mean)
-        # ]
-        # table = wandb.Table(data=data, columns=["gene", "mask ratio"])
-        # wandb.log(
-        #     {
-        #         "mask ratio": wandb.plot.bar(
-        #             table, "gene", "mask ratio", title="Selection Mask"
-        #         )
-        #     }
-        # )
+    # self.topk_mask = topk_mask_mean
 
-        # self.topk_mask = topk_mask_mean
-
-        # for idx, gene_name in enumerate(self.cfg.gene.gene_names):
-        #     self.logger.log_metrics(
-        #         {f"selection_mask/{gene_name}": self.topk_mask[idx]}
-        #     )
-        # TODO: flag for selection mask logging
-        # for idx, gene in enumerate(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori]):
-        #     gene_name = self.cfg.gene.gene_names[gene]
-        #     self.logger.log_metrics(
-        #         {f"selection_mask/{gene_name}": self.topk_mask[idx]}
-        #     )
+    # for idx, gene_name in enumerate(self.cfg.gene.gene_names):
+    #     self.logger.log_metrics(
+    #         {f"selection_mask/{gene_name}": self.topk_mask[idx]}
+    #     )
+    # TODO: flag for selection mask logging
+    # for idx, gene in enumerate(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori]):
+    #     gene_name = self.cfg.gene.gene_names[gene]
+    #     self.logger.log_metrics(
+    #         {f"selection_mask/{gene_name}": self.topk_mask[idx]}
+    #     )
 
     def forward(self, data, hard_samples):
         if not self.training:
@@ -344,15 +317,18 @@ class NDSNet(pl.LightningModule):
         else:
             n_mc = self.cfg.model.n_mc
 
-        print("================")
-
-        print("data shape:", data.shape)
         eff_data = data.repeat(n_mc, 1)
-        # if self.cfg.model.use_gene_embeddings:
-        #     eff_data = eff_data + self.gene_embedding
-        print("eff_data shape:", eff_data.shape)
-        # print("self.num_features:", self.num_features) no attribute num_features
-        print("cfg.data.num_features_transcripts:", self.cfg.data.num_features_transcripts)
+        if self.cfg.log.debug:
+            print("================")
+
+            print("data shape:", data.shape)
+            print("eff_data shape:", eff_data.shape)
+            print(
+                "cfg.data.num_features_transcripts:",
+                self.cfg.data.num_features_transcripts,
+            )
+        if self.cfg.model.use_gene_embeddings:
+            eff_data = eff_data + self.gene_embedding
         sel = self.feature_selection(eff_data, hard_samples)
 
         if (
@@ -362,12 +338,11 @@ class NDSNet(pl.LightningModule):
             topk_feat_data = eff_data
         else:
             topk_feat_data = sel * eff_data
-        
-        # # if true, we only feed the selected genes into the task encoder network
-        # if self.cfg.model.use_only_sel_genes:
-        #     # pass
-        #     sel_genes = (eff_data + 1e-12) * sel
-        #     topk_feat_data = sel_genes[sel_genes != 0].reshape(-1, self.cfg.model.num_k)
+
+        # if true, we only feed the selected genes into the task encoder network
+        if self.cfg.model.use_only_sel_genes:
+            sel_genes = (eff_data + 1e-12) * sel
+            topk_feat_data = sel_genes[sel_genes != 0].reshape(-1, self.cfg.model.num_k)
 
         enc_data = self.task_enc(topk_feat_data)
 
@@ -404,21 +379,17 @@ class NDSNet(pl.LightningModule):
         """
         final_temp = self.cfg.model.final_temp
         init_temp = self.cfg.model.init_temp
-        # num_steps_annealing = self.cfg.model.num_steps_annealing
         num_steps_annealing = self.cfg.model.n_epochs
         rate = (math.log(final_temp) - math.log(init_temp)) / float(num_steps_annealing)
-        # curr_temp = max(init_temp * math.exp(rate * self.global_step), final_temp)
         curr_temp = max(init_temp * math.exp(rate * self.current_epoch), final_temp)
         return curr_temp
 
     def compute_current_topk(self):
         num_epochs_sel = self.cfg.model.n_epochs_k_annealing
         if num_epochs_sel > 0:
-            # diff_k = self.num_features - self.cfg.model.num_k
             diff_k = self.cfg.data.num_features_transcripts - self.cfg.model.num_k
             delta_k = diff_k / num_epochs_sel
             diff_e = self.current_epoch - self.cfg.model.n_epochs_warmup
-            # curr_k = int(round(self.num_features - delta_k * diff_e))
             curr_k = int(
                 round(self.cfg.data.num_features_transcripts - delta_k * diff_e)
             )
@@ -429,18 +400,13 @@ class NDSNet(pl.LightningModule):
     def feature_selection(self, features, hard_samples=False):
         # log = {}
         temp = self.compute_current_temperature()
-        
+
         # features are already repeated by mc samples (in training mode)
         eff_bs = features.shape[0]
         # eff_bs = features.shape[0] * self.cfg.model.n_mc # assumes same batch size
 
         if self.current_epoch < self.cfg.model.n_epochs_warmup:
-            # topk = self.num_features
-            topk = self.cfg.data.num_features_transcripts
-            # topk_sel = torch.ones(
-            #     (1, self.cfg.data.num_features_transcripts),
-            #     device=self.cfg.model.device,
-            # ).repeat(eff_bs, 1)
+            topk = self.num_features
         else:
             if self.current_epoch >= (
                 self.cfg.model.n_epochs_warmup + self.cfg.model.n_epochs_k_annealing

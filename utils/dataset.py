@@ -2,7 +2,8 @@ import os
 
 import mudata
 import h5py
-#import scanpy as sc
+
+# import scanpy as sc
 import anndata as ad
 import pandas as pd
 import numpy as np
@@ -14,7 +15,6 @@ from sklearn.model_selection import train_test_split
 from scipy.sparse import csc_matrix, issparse
 
 from utils.genes import gene_list_outrider
-
 
 
 # ---------------------------------------------------------------------------------------------------
@@ -106,7 +106,9 @@ def feature_transform(cfg, features):
     elif cfg.data.X_transform == "raw":
         pass
     else:
-        raise NotImplementedError(f"Feature transformation {cfg.data.feature_transform} not implemented.")
+        raise NotImplementedError(
+            f"Feature transformation {cfg.data.feature_transform} not implemented."
+        )
     return features
 
 
@@ -143,7 +145,7 @@ def get_dataset_MMA(cfg):
         cfg.gene.gene_list_transcript = (
             list(cfg.gene.apriori_genes_transcript) + random_additional_genes_t
         )
-        random_additional_genes_p = get_random_subset_of_geneids(   # TODO: check if this is doing the right thing, the function calls only the rna layer, not protein
+        random_additional_genes_p = get_random_subset_of_geneids(  # TODO: check if this is doing the right thing, the function calls only the rna layer, not protein
             path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes_protein
         )
         cfg.gene.gene_list_protein = (
@@ -157,21 +159,28 @@ def get_dataset_MMA(cfg):
 
     # load data
     transcript_df, protein_df, labels = load_matching_rna_and_protein_data(
-        h5mu_file=path_data, label_names=cfg.data.task_names, 
-        layer_rna=cfg.data.layer_rna, layer_protein=cfg.data.layer_protein
+        h5mu_file=path_data,
+        label_names=cfg.data.task_names,
+        layer_rna=cfg.data.layer_rna,
+        layer_protein=cfg.data.layer_protein,
     )
 
     # check if genes are in the data
     cfg.gene.gene_list_transcript = check_genes(
         transcript_df, cfg.gene.gene_list_transcript
     )
-    print("Number of additional/apriori/random genes in transcript_df: ", len(cfg.gene.gene_list_transcript))
+    print(
+        "Number of additional/apriori/random genes in transcript_df: ",
+        len(cfg.gene.gene_list_transcript),
+    )
     cfg.gene.gene_list_protein = check_genes(protein_df, cfg.gene.gene_list_protein)
-    print("Number of additional/apriori/random genes in protein_df: ", len(cfg.gene.gene_list_protein))
-    
+    print(
+        "Number of additional/apriori/random genes in protein_df: ",
+        len(cfg.gene.gene_list_protein),
+    )
+
     # shuffle data
-    transcript_df, labels = shuffle_data(
-        transcript_df, labels, seed=cfg.seed)
+    transcript_df, labels = shuffle_data(transcript_df, labels, seed=cfg.seed)
 
     # gene names
     geneid_names_transcript = get_hgnc_names(path_data, cfg.gene.gene_list_transcript)
@@ -205,7 +214,13 @@ def get_dataset_MMA(cfg):
         num_workers=cfg.data.num_workers,
         drop_last=False,
     )
-    return train_loader, test_loader, train_dst, geneid_names_transcript, geneid_names_protein
+    return (
+        train_loader,
+        test_loader,
+        train_dst,
+        geneid_names_transcript,
+        geneid_names_protein,
+    )
 
 
 def get_random_subset_of_geneids(fn_data, num_genes, apriori_genes):
@@ -222,7 +237,7 @@ def get_random_subset_of_geneids(fn_data, num_genes, apriori_genes):
 def load_matching_rna_and_protein_data(
     h5mu_file="data/integrated_filtered_wo_genomics_only_samples.h5mu",
     # h5mu_file="data/integrated_filtered_wo_genomics.h5mu",
-    layer_rna="counts", # counts, TPM, RPKM
+    layer_rna="counts",  # counts, TPM, RPKM
     layer_protein="raw_counts",
     label_names=[],
 ):
@@ -340,15 +355,17 @@ def get_hgnc_names(file, apriori_genes):
         if "hcy" in file:
             for str_id in apriori_genes:
                 hgnc_str = mdata.var.loc[
-                    (mdata.var["ensembl_geneid"] == str_id) & (mdata.var["modality"] == "rna"),
-                    "hgnc_symbol"
+                    (mdata.var["ensembl_geneid"] == str_id)
+                    & (mdata.var["modality"] == "rna"),
+                    "hgnc_symbol",
                 ].iloc[0]
                 geneid_names[str_id] = hgnc_str
         else:
             for str_id in apriori_genes:
                 hgnc_str = mdata[
                     :,
-                    (mdata.var["ensembl_geneid"] == str_id) & (mdata.var["modality"] == "rna"),
+                    (mdata.var["ensembl_geneid"] == str_id)
+                    & (mdata.var["modality"] == "rna"),
                 ].var["rna:hgnc_symbol"][0]
                 geneid_names[str_id] = hgnc_str
     elif file.endswith(".h5"):
@@ -376,14 +393,22 @@ class NDSData(Dataset):
     :param scaler_transcript: Scaler object for transcriptomic data (used during testing).
     :param scaler_protein: Scaler object for proteomic data (used during testing).
     """
-    def __init__(self, cfg, transcript_df, protein_df, labels, train, 
-                 scaler_transcript=None, scaler_protein=None):
-        
+
+    def __init__(
+        self,
+        cfg,
+        transcript_df,
+        protein_df,
+        labels,
+        train,
+        scaler_transcript=None,
+        scaler_protein=None,
+    ):
         self.cfg = cfg
         self.targets_log_transform = cfg.data.targets_log_transform
         # get df and labels
         if not cfg.gene.name == "all":
-            transcript_df = transcript_df[cfg.gene.gene_list_transcript]    
+            transcript_df = transcript_df[cfg.gene.gene_list_transcript]
             protein_df = protein_df[cfg.gene.gene_list_protein]
         self.y = select_task_labels(cfg, labels)
         # normalize data
@@ -425,7 +450,9 @@ class NDSData(Dataset):
         # final data
         print(self.data_transcript.shape, self.data_protein.shape, self.labels.shape)
         if cfg.data.scale_data:
-            self.data_transcript = self.scaler_transcript.transform(self.data_transcript)
+            self.data_transcript = self.scaler_transcript.transform(
+                self.data_transcript
+            )
             self.data_protein = self.scaler_protein.transform(self.data_protein)
 
     def __len__(self):
@@ -436,7 +463,7 @@ class NDSData(Dataset):
         for str_t in self.label_names:
             if str_t in self.targets_log_transform:
                 labels[str_t] = (torch.tensor(self.labels[str_t].iloc[idx]) + 1).log()
-            elif str_t == "mut_category":
+            elif self.cfg.data.task_types[str_t].endswith("classification"):
                 labels[str_t] = torch.tensor(self.labels[str_t].iloc[idx]).long()
             else:
                 labels[str_t] = torch.tensor(self.labels[str_t].iloc[idx])
@@ -450,6 +477,7 @@ class NDSData(Dataset):
 # ---------------------------------------------------------------------------------------------------
 # hcy dataset
 # ---------------------------------------------------------------------------------------------------
+
 
 def get_dataset_hcy(cfg):
     """
@@ -495,19 +523,29 @@ def get_dataset_hcy(cfg):
 
     # load data, empty protein_df for now
     transcript_df, protein_df, labels = load_data_hcy(
-        h5mu_file=path_data, label_names=cfg.data.task_names,
-        layer_rna=cfg.data.layer_rna, layer_protein=cfg.data.layer_protein
+        h5mu_file=path_data,
+        label_names=cfg.data.task_names,
+        layer_rna=cfg.data.layer_rna,
+        layer_protein=cfg.data.layer_protein,
     )
 
     # check if genes are in the data
-    cfg.gene.gene_list_transcript = check_genes(transcript_df, cfg.gene.gene_list_transcript)
-    print("Number of additional/apriori/random genes in transcript_df: ", len(cfg.gene.gene_list_transcript))
+    cfg.gene.gene_list_transcript = check_genes(
+        transcript_df, cfg.gene.gene_list_transcript
+    )
+    print(
+        "Number of additional/apriori/random genes in transcript_df: ",
+        len(cfg.gene.gene_list_transcript),
+    )
     # cfg.gene.gene_list_protein = check_genes(protein_df, cfg.gene.gene_list_protein)
     # print("Number of additional/apriori/random genes in protein_df: ", len(cfg.gene.gene_list_protein))
 
     # shuffle data
     transcript_df, labels = shuffle_data(
-        transcript_df, labels, seed=cfg.seed, df_proteins=protein_df # empty protein_df for hcy
+        transcript_df,
+        labels,
+        seed=cfg.seed,
+        df_proteins=protein_df,  # empty protein_df for hcy
     )
 
     # gene names
@@ -525,7 +563,7 @@ def get_dataset_hcy(cfg):
         protein_df,
         labels,
         train=False,
-        scaler_transcript=scaler_transcript
+        scaler_transcript=scaler_transcript,
     )
     train_loader = DataLoader(
         train_dst,
@@ -541,19 +579,26 @@ def get_dataset_hcy(cfg):
         num_workers=cfg.data.num_workers,
         drop_last=False,
     )
-    return train_loader, test_loader, train_dst, geneid_names_transcript, None # geneid_names_protein
+    return (
+        train_loader,
+        test_loader,
+        train_dst,
+        geneid_names_transcript,
+        None,
+    )  # geneid_names_protein
+
 
 def load_data_hcy(
-        h5mu_file="data/hcyomics/hcyomics_integrated_filtered_core.h5mu",
-        layer_rna="TMM",
-        layer_protein="raw_counts",
-        label_names=[]
+    h5mu_file="data/hcyomics/hcyomics_integrated_filtered_core.h5mu",
+    layer_rna="TMM",
+    layer_protein="raw_counts",
+    label_names=[],
 ):
     """
     Function to load hcy data.
 
     :param h5mu_file: input .h5mu file
-    :param layer_rna: layer of interest 
+    :param layer_rna: layer of interest
     :param layer_protein: layer of interest
     :param label_names: list of labels to load
     :return: Annotated rna and protein selected pd.DataFrames
@@ -564,11 +609,9 @@ def load_data_hcy(
     # Filter for protein-coding genes only
     mdata_protcod = mdata[:, mdata.var["rna:annotation_gene_type"] == "protein_coding"]
 
-    #-- Transcript levels
+    # -- Transcript levels
     # Get samples indices
-    idxs_rna = list(
-        mdata_protcod["rna"].obs.index
-    )
+    idxs_rna = list(mdata_protcod["rna"].obs.index)
 
     # Create dataframe with row and column annotations for rna data
     rna_df = pd.DataFrame(
@@ -577,35 +620,47 @@ def load_data_hcy(
         index=idxs_rna,
     )
 
-    #-- Protein levels
+    # -- Protein levels
     # No protein dataframe #TODO
     prot_df = pd.DataFrame()
 
-    #-- Labels TODO: add to config for more flexibility
+    # -- Labels TODO: add to config for more flexibility
     labels_mapping = {
         # "age_of_onset_in_days": {'modality': , 'column': },
-        "plasma_hcy_before": {'modality': 'biochemical', 'column': 'plasma_hcy_value_before'},
-        "urine_mma_before": {'modality': 'biochemical', 'column': 'urine_mma_value_before'},
-        "MTHFR_activity_no_FAD": {'modality': 'enzymatic', 'column': 'MTHFRactivity_without_FAD'},
-        "CN_Cbl": {'modality': 'enzymatic', 'column': 'CN-Cbl'},
-        "Me_Cbl": {'modality': 'enzymatic', 'column': 'Me-Cbl'},
-        "Methionine_0": {'modality': 'enzymatic', 'column': 'Methionine_0'},
-        "PI_activity": {'modality': 'enzymatic', 'column': 'PropionateFixation_16h_0'}
+        "plasma_hcy_before": {
+            "modality": "biochemical",
+            "column": "plasma_hcy_value_before",
+        },
+        "urine_mma_before": {
+            "modality": "biochemical",
+            "column": "urine_mma_value_before",
+        },
+        "MTHFR_activity_no_FAD": {
+            "modality": "enzymatic",
+            "column": "MTHFRactivity_without_FAD",
+        },
+        "CN_Cbl": {"modality": "enzymatic", "column": "CN-Cbl"},
+        "Me_Cbl": {"modality": "enzymatic", "column": "Me-Cbl"},
+        "Methionine_0": {"modality": "enzymatic", "column": "Methionine_0"},
+        "PI_activity": {"modality": "enzymatic", "column": "PropionateFixation_16h_0"},
     }
-
 
     labels = pd.DataFrame(index=idxs_rna)
 
     for str_label in label_names:
-
         if str_label in ["age_of_onset_in_days"]:
             labels_l = mdata[idxs_rna].obs["age_of_onset_in_days"].values
             valid_indices = mdata.obs.index.intersection(idxs_rna)
         else:
-            mod, col = labels_mapping[str_label]["modality"], labels_mapping[str_label]["column"]
+            mod, col = (
+                labels_mapping[str_label]["modality"],
+                labels_mapping[str_label]["column"],
+            )
             # Ensure column exists in var.index
             if col not in mdata[mod].var.index:
-                raise KeyError(f"Column '{col}' not found in var.index for modality '{mod}'")
+                raise KeyError(
+                    f"Column '{col}' not found in var.index for modality '{mod}'"
+                )
 
             # Ensure indices exist in obs.index
             valid_indices = mdata[mod].obs.index.intersection(idxs_rna)
@@ -622,11 +677,12 @@ def load_data_hcy(
 
     return rna_df, prot_df, labels
 
+
 class HCYData(Dataset):
     """
-    TODO: Use NDSData instead of this class once the proteomics data is implemented. 
+    TODO: Use NDSData instead of this class once the proteomics data is implemented.
     TODO: Delete this class then for conciseness.
-    
+
     Dataset class for the HCY dataset.
     It handles the selection, normalization, and splitting of transcriptomic and proteomic data.
 
@@ -637,19 +693,20 @@ class HCYData(Dataset):
     :param train: Boolean indicating whether the dataset is for training or testing
     :param scaler_transcript: Scaler object for transcriptomic data (used during testing).
     """
-    def __init__(self, cfg, transcript_df, protein_df, labels, train, 
-                 scaler_transcript=None):
-        
+
+    def __init__(
+        self, cfg, transcript_df, protein_df, labels, train, scaler_transcript=None
+    ):
         self.cfg = cfg
         self.targets_log_transform = cfg.data.targets_log_transform
         # get df and labels
         if not cfg.gene.name == "all":
-            transcript_df = transcript_df[cfg.gene.gene_list_transcript]   
+            transcript_df = transcript_df[cfg.gene.gene_list_transcript]
         self.y = select_task_labels(cfg, labels)
         # normalize data
         self.X_transcript = transcript_df.astype("float32")
         self.X_transcript = feature_transform(cfg, self.X_transcript)
-        self.X_protein = protein_df.astype("float32") # empty for now
+        self.X_protein = protein_df.astype("float32")  # empty for now
         # save names and number of features
         self.label_names = list(self.y.columns)
         self.feature_names_transcripts = list(transcript_df.columns)
@@ -677,7 +734,9 @@ class HCYData(Dataset):
         # print(self.data_transcript.shape, self.data_protein.shape, self.labels.shape)
         print(self.data_transcript.shape, self.X_protein.shape, self.labels.shape)
         if cfg.data.scale_data:
-            self.data_transcript = self.scaler_transcript.transform(self.data_transcript)
+            self.data_transcript = self.scaler_transcript.transform(
+                self.data_transcript
+            )
 
     def __len__(self):
         return len(self.labels)
@@ -696,17 +755,25 @@ class HCYData(Dataset):
             labels,
         )
 
+
 # ---------------------------------------------------------------------------------------------------
 # Covid dataset
 # ---------------------------------------------------------------------------------------------------
 
+
 def get_dataset_COVID(cfg):
     # load preprocessed data
     if cfg.data.load_df:
-        print('Loading existing dataframe')
-        path_data = os.path.join(cfg.data.preprocess_data_folder, cfg.data.preprocess_data_file)
-        df_ad = ad.read_h5ad(f'{cfg.data.preprocess_data_folder}/mtl_{cfg.data.df_name}_data.h5ad')
-        transcript_df = pd.DataFrame(df_ad.X, columns=df_ad.var_names, index=df_ad.obs.index)
+        print("Loading existing dataframe")
+        path_data = os.path.join(
+            cfg.data.preprocess_data_folder, cfg.data.preprocess_data_file
+        )
+        df_ad = ad.read_h5ad(
+            f"{cfg.data.preprocess_data_folder}/mtl_{cfg.data.df_name}_data.h5ad"
+        )
+        transcript_df = pd.DataFrame(
+            df_ad.X, columns=df_ad.var_names, index=df_ad.obs.index
+        )
         labels = pd.DataFrame(df_ad.obs, index=df_ad.obs.index)
         mappings = None
     else:
@@ -738,14 +805,14 @@ def get_dataset_COVID(cfg):
     )
 
     # shuffle data
-    transcript_df, labels = shuffle_data(
-        transcript_df, labels, seed=cfg.seed
-    )
+    transcript_df, labels = shuffle_data(transcript_df, labels, seed=cfg.seed)
 
     # save data
     if cfg.data.save_df:
-        print('saving dataframe')
-        path_data = os.path.join(cfg.data.preprocess_data_folder, cfg.data.preprocess_data_file)
+        print("saving dataframe")
+        path_data = os.path.join(
+            cfg.data.preprocess_data_folder, cfg.data.preprocess_data_file
+        )
         df_ad = sc.AnnData(transcript_df)
         df_ad.obs = labels
         os.makedirs(cfg.data.preprocess_data_folder, exist_ok=True)
@@ -770,7 +837,13 @@ def get_dataset_COVID(cfg):
         num_workers=cfg.data.num_workers,
         drop_last=True,
     )
-    return train_loader, test_loader, train_dst, cfg.gene.gene_list_transcript,  None  # No protein data for COVID
+    return (
+        train_loader,
+        test_loader,
+        train_dst,
+        cfg.gene.gene_list_transcript,
+        None,
+    )  # No protein data for COVID
 
 
 def load_COVID_data(cfg):
@@ -779,7 +852,7 @@ def load_COVID_data(cfg):
 
     :param cfg: Configuration object containing dataset parameters.
     :return: Preprocessed transcriptomic data, labels, and mappings.
-    """ 
+    """
     dir_path = os.path.join(cfg.data.dir_data, cfg.data.fn_data)
     total_columns = 0
     all_dfs = []
@@ -812,7 +885,7 @@ def load_COVID_data(cfg):
                 print(f"Unrecognized d_id: {d_id}")
                 break
             print(c)
-            c+=1
+            c += 1
             file_path = os.path.join(dir_path, filename)
             with h5py.File(file_path, "r") as h5:
                 # Load sparse matrix components
@@ -822,14 +895,19 @@ def load_COVID_data(cfg):
                 shape = h5["matrix/shape"][:]
 
                 # Load barcodes (cells) and features (genes)
-                barcodes = [f"{barcode.decode('utf-8')}_{suffix}" for barcode in h5["matrix/barcodes"][:]]
-                gene_ids = [gene_id.decode('utf-8') for gene_id in h5["matrix/features/id"][:]]
+                barcodes = [
+                    f"{barcode.decode('utf-8')}_{suffix}"
+                    for barcode in h5["matrix/barcodes"][:]
+                ]
+                gene_ids = [
+                    gene_id.decode("utf-8") for gene_id in h5["matrix/features/id"][:]
+                ]
                 # Keep list of gene_ids
                 gene_ids_list.append(gene_ids)
                 print(indptr.shape)
                 print(shape)
                 # Get sparse matrix
-                sparse_matrix = csc_matrix((data, indices, indptr), shape=shape)   
+                sparse_matrix = csc_matrix((data, indices, indptr), shape=shape)
 
             # Convert to dense matrix (Warning: Large matrices may consume a lot of memory)
             dense_matrix = sparse_matrix.toarray()
@@ -846,16 +924,14 @@ def load_COVID_data(cfg):
 
             all_dfs.append(df)
 
-
     # def check_tuple_elements(t):
     #     if all(x == t[0] for x in t):
     #         return False
     #     else:
     #         return True
-            
-        
+
     # for e,element in enumerate(zip(*gene_ids_list)):
-    #     if check_tuple_elements(element): 
+    #     if check_tuple_elements(element):
     #         print(f"Tuple at index {e} is different: {element}")
 
     # Concatenate all dataframes on the row axis
@@ -872,7 +948,7 @@ def load_COVID_data(cfg):
     else:
         print("Annotations file not found.")
 
-    rna_df = annotations_df.join(final_df, how='left')
+    rna_df = annotations_df.join(final_df, how="left")
 
     print(f"Total number of columns in all dataframes: {total_columns}")
 
@@ -882,62 +958,78 @@ def load_COVID_data(cfg):
         # labels[label] = pd.Categorical(rna_df[label]).codes
         labels[label] = rna_df[label]
         rna_df.drop(columns=[label], inplace=True)
-    labels.index = rna_df.index # to preserve the indices
-    
+    labels.index = rna_df.index  # to preserve the indices
+
     adata = ad.AnnData(rna_df)
-    
+
     # Convert to sparse format if it's dense
     if not issparse(adata.X):
         adata.X = csc_matrix(adata.X)
 
-    print('preprocessing COVID dataset')
+    print("preprocessing COVID dataset")
     gtf_file = "GSE154567_genes.gtf"
 
     gtf = pd.read_csv(
         os.path.join(dir_path, gtf_file),
-        sep="\t", 
-        comment='#', 
+        sep="\t",
+        comment="#",
         header=None,
-        names=['seqname', 'source', 'feature', 'start', 'end', 'score', 'strand', 'frame', 'attribute']
+        names=[
+            "seqname",
+            "source",
+            "feature",
+            "start",
+            "end",
+            "score",
+            "strand",
+            "frame",
+            "attribute",
+        ],
     )
 
     # Filter for gene entries
-    genes_gtf = gtf.loc[gtf['feature'] == 'gene', ['attribute', 'seqname']]
+    genes_gtf = gtf.loc[gtf["feature"] == "gene", ["attribute", "seqname"]]
 
     # Extract relevant attributes
-    genes_gtf['gene_id'] = genes_gtf['attribute'].str.extract('gene_id "([^"]+)"')
-    genes_gtf['gene_biotype'] = genes_gtf['attribute'].str.extract('gene_biotype "([^"]+)"')
+    genes_gtf["gene_id"] = genes_gtf["attribute"].str.extract('gene_id "([^"]+)"')
+    genes_gtf["gene_biotype"] = genes_gtf["attribute"].str.extract(
+        'gene_biotype "([^"]+)"'
+    )
 
     # Keep only necessary columns
     genes_gtf = genes_gtf[["gene_id", "seqname", "gene_biotype"]]
-    
+
     # Remove cells with fewer than 200 expressed genes
     sc.pp.filter_cells(adata, min_genes=200)
 
     # Remove genes expressed in fewer than 3 cells
     sc.pp.filter_genes(adata, min_cells=3)
-    
+
     # Retain cells with less than 10% mitochondrial reads
-    mito_genes_list = genes_gtf[genes_gtf["seqname"] == "MT"]["gene_id"].unique()  
+    mito_genes_list = genes_gtf[genes_gtf["seqname"] == "MT"]["gene_id"].unique()
     mito_genes_mask = adata.var.index.isin(mito_genes_list)
-    mito_counts = adata[:, mito_genes_mask].X.sum(axis=1)  
-    total_counts = adata.X.sum(axis=1)  
-    mito_fraction = mito_counts / total_counts 
+    mito_counts = adata[:, mito_genes_mask].X.sum(axis=1)
+    total_counts = adata.X.sum(axis=1)
+    mito_fraction = mito_counts / total_counts
     adata = adata[mito_fraction < 0.1].copy()
-    
+
     # For labels consistency
     labels = labels.loc[adata.obs.index]  # Keep only the rows that match adata
-    
+
     # Remove cell types with fewer than 100 cells (you should have 9 cell types after that)
-    cell_type_counts = labels['celltype5'].value_counts()
+    cell_type_counts = labels["celltype5"].value_counts()
     valid_cell_types = cell_type_counts[cell_type_counts >= 100].index
-    labels = labels[labels['celltype5'].isin(valid_cell_types)].copy()
+    labels = labels[labels["celltype5"].isin(valid_cell_types)].copy()
     adata = adata[adata.obs.index.isin(labels.index)].copy()
 
-    sc.pp.highly_variable_genes(adata, n_top_genes=5000, flavor='seurat_v3', inplace=True)
-    adata = adata[:,adata.var['highly_variable']]
+    sc.pp.highly_variable_genes(
+        adata, n_top_genes=5000, flavor="seurat_v3", inplace=True
+    )
+    adata = adata[:, adata.var["highly_variable"]]
 
-    rna_df = pd.DataFrame(adata.X.toarray(), columns=adata.var_names, index=adata.obs.index)
+    rna_df = pd.DataFrame(
+        adata.X.toarray(), columns=adata.var_names, index=adata.obs.index
+    )
     labels = labels.apply(lambda col: pd.Categorical(col).codes)
     return rna_df, labels, None
 
@@ -948,9 +1040,11 @@ def get_random_subset_of_geneids_from_df(df, num_genes, apriori_genes):
     subset_geneids = np.random.choice(geneids_wo_apriori, size=num_genes, replace=True)
     return list(subset_geneids)
 
+
 # ---------------------------------------------------------------------------------------------------
 # VISp dataset
 # ---------------------------------------------------------------------------------------------------
+
 
 def get_dataset_VISp(cfg):
     """
@@ -961,14 +1055,23 @@ def get_dataset_VISp(cfg):
     """
 
     if cfg.data.load_df:
-        print('Loading existing dataframe')
-        path_data = os.path.join(cfg.data.preprocess_data_folder, cfg.data.preprocess_data_file)
+        print("Loading existing dataframe")
+        path_data = os.path.join(
+            cfg.data.preprocess_data_folder, cfg.data.preprocess_data_file
+        )
         df_ad = ad.read_h5ad(path_data)
-        transcript_df = pd.DataFrame(df_ad.X, columns=df_ad.var_names, index=df_ad.obs.index)
+        transcript_df = pd.DataFrame(
+            df_ad.X, columns=df_ad.var_names, index=df_ad.obs.index
+        )
         labels = pd.DataFrame()
         mappings = {}
         for label in df_ad.obs.columns:
-            mappings[label] = {code: categ for code, categ in enumerate(pd.Categorical(df_ad.obs[label]).categories)}
+            mappings[label] = {
+                code: categ
+                for code, categ in enumerate(
+                    pd.Categorical(df_ad.obs[label]).categories
+                )
+            }
             labels[label] = pd.Categorical(df_ad.obs[label]).codes
     else:
         path_data = os.path.join(cfg.data.dir_data, cfg.data.fn_data)
@@ -1001,18 +1104,18 @@ def get_dataset_VISp(cfg):
         transcript_df, cfg.gene.gene_list_transcript
     )
 
-    transcript_df, labels = shuffle_data(
-        transcript_df, labels, seed=cfg.seed
-    )
+    transcript_df, labels = shuffle_data(transcript_df, labels, seed=cfg.seed)
 
     if cfg.data.save_df:
-        print('saving dataframe')
-        path_data = os.path.join(cfg.data.preprocess_data_folder, cfg.data.preprocess_data_file)
+        print("saving dataframe")
+        path_data = os.path.join(
+            cfg.data.preprocess_data_folder, cfg.data.preprocess_data_file
+        )
         to_save = sc.AnnData(transcript_df)
         to_save.obs = labels
         os.makedirs(cfg.data.preprocess_data_folder, exist_ok=True)
         to_save.write(path_data)
-        
+
     train_dst = VISpData(cfg, transcript_df, labels, train=True)
     scaler = train_dst.scaler if cfg.data.scale_data else None
     test_dst = VISpData(cfg, transcript_df, labels, train=False, scaler=scaler)
@@ -1031,19 +1134,26 @@ def get_dataset_VISp(cfg):
         num_workers=cfg.data.num_workers,
         drop_last=True,
     )
-    return train_loader, test_loader, train_dst, cfg.gene.gene_list_transcript, None  # only one modality
+    return (
+        train_loader,
+        test_loader,
+        train_dst,
+        cfg.gene.gene_list_transcript,
+        None,
+    )  # only one modality
 
 
 class VISpData(Dataset):
     """
     Dataset class for the VISp dataset.
     """
+
     def __init__(self, cfg, transcript_df, labels, train, scaler=None):
         self.cfg = cfg
 
         # get df and labels
         if not cfg.gene.name == "all":
-            transcript_df = transcript_df[cfg.gene.gene_list_transcript]    
+            transcript_df = transcript_df[cfg.gene.gene_list_transcript]
         self.targets_log_transform = cfg.data.targets_log_transform
         self.y = select_task_labels(cfg, labels)
         self.X = transcript_df.astype("float32")
@@ -1079,13 +1189,18 @@ class VISpData(Dataset):
                 labels[str_t] = (torch.tensor(self.labels[str_t].iloc[idx]) + 1).log()
             else:
                 labels[str_t] = torch.tensor(self.labels[str_t].iloc[idx])
-        return torch.tensor(self.data[idx, :]), [], labels    # No protein data in VISp dataset, so empty list for protein features
-    
+        return (
+            torch.tensor(self.data[idx, :]),
+            [],
+            labels,
+        )  # No protein data in VISp dataset, so empty list for protein features
+
 
 def load_VISp_data(
     h5ad_file="data/VISp_filtered_cells_extended_obs.h5ad",
-    label_names=[], 
-    mode="selected"):
+    label_names=[],
+    mode="selected",
+):
     """
     Load VISp data and return a DataFrame with the gene expression data and a DataFrame with the labels.
     Returns the dataframe with rna data, labels, and mappings to keep track of the meaning of numerical labels.
@@ -1095,30 +1210,59 @@ def load_VISp_data(
     # adata = ad.read_h5ad('/mnt/data/Projects/multi-omics-project/data/persist/VISp_filtered_cells_extended_obs.h5ad')
     adata = ad.read_h5ad(h5ad_file)
     # restrict to 10k highly variable genes
-    adata = adata[:,adata.var['highly_variable']].copy()
+    adata = adata[:, adata.var["highly_variable"]].copy()
     # save binarized data in a separate layer
-    adata.layers['bin'] = (adata.X>0).astype(np.float32)
+    adata.layers["bin"] = (adata.X > 0).astype(np.float32)
     # Load the transcript data into a pandas dataframe
-    rna_df = pd.DataFrame(adata.layers['bin'].toarray(), columns=adata.var_names)
-    if mode == 'random32':
+    rna_df = pd.DataFrame(adata.layers["bin"].toarray(), columns=adata.var_names)
+    if mode == "random32":
         rna_df = rna_df.sample(n=32, axis=1, random_state=42)
-    elif mode == 'selected':
-        cols_to_select = ['Cdh9', 'Col5a1', 'Cox6a2', 'Cplx3', 'Cpne4', 'Egln3', 'Fezf2', 'Grik3',
-'Grm8', 'Gsg1l', 'Hs3st4', 'Hspb3', 'Il1rapl2', 'Kcnk2', 'Kit', 'Meis2',
-'Mybpc1', 'Pdlim1', 'Pdzrn3', 'Plxna4', 'Ptchd2', 'Ptprm', 'Ramp3',
-'Reln', 'Rtn4rl2', 'Rxfp1', 'Sema5a', 'Shisa8', 'Sp8', 'Teddm3', 'Tox',
-'Trp53i11']
+    elif mode == "selected":
+        cols_to_select = [
+            "Cdh9",
+            "Col5a1",
+            "Cox6a2",
+            "Cplx3",
+            "Cpne4",
+            "Egln3",
+            "Fezf2",
+            "Grik3",
+            "Grm8",
+            "Gsg1l",
+            "Hs3st4",
+            "Hspb3",
+            "Il1rapl2",
+            "Kcnk2",
+            "Kit",
+            "Meis2",
+            "Mybpc1",
+            "Pdlim1",
+            "Pdzrn3",
+            "Plxna4",
+            "Ptchd2",
+            "Ptprm",
+            "Ramp3",
+            "Reln",
+            "Rtn4rl2",
+            "Rxfp1",
+            "Sema5a",
+            "Shisa8",
+            "Sp8",
+            "Teddm3",
+            "Tox",
+            "Trp53i11",
+        ]
         other_cols = rna_df.columns.difference(cols_to_select)
         random_cols = np.random.choice(other_cols, 5000, replace=False)
         cols_to_select.extend(random_cols)
         print("Selected genes:", cols_to_select)
         rna_df = rna_df[cols_to_select]
-    elif mode == 'custom':
-        file_path = '/local/home/palumboe/multi-omics-project/experiments/logs/diffgsel_initial_selection_lr5e-3_1000_1_k_wd0.01/topk_genes_epoch_999.npy'
+    elif mode == "custom":
+        file_path = "/local/home/palumboe/multi-omics-project/experiments/logs/diffgsel_initial_selection_lr5e-3_1000_1_k_wd0.01/topk_genes_epoch_999.npy"
         topk_genes = np.load(file_path)
         print("Selected genes:", topk_genes)
         rna_df = rna_df[topk_genes]
-    elif mode == 'all':
+    elif mode == "all":
         pass
     print(rna_df.shape)
     rna_df.index = adata.obs.index
@@ -1128,7 +1272,10 @@ def load_VISp_data(
     labels = pd.DataFrame()
     mappings = {}
     for label in adata.obs.columns:
-        mappings[label] = {code: categ for code, categ in enumerate(pd.Categorical(adata.obs[label]).categories)}
+        mappings[label] = {
+            code: categ
+            for code, categ in enumerate(pd.Categorical(adata.obs[label]).categories)
+        }
         labels[label] = pd.Categorical(adata.obs[label]).codes
     return rna_df, labels, mappings
 
@@ -1151,9 +1298,9 @@ def select_highly_variable_genes(df, top_n=2000, batch_size=5000):
     gene_means = []
     gene_vars = []
     gene_names = df.columns.tolist()
-    
+
     for i in range(0, len(df.columns), batch_size):
-        batch = df.iloc[:, i:i+batch_size]  # Process genes in chunks
+        batch = df.iloc[:, i : i + batch_size]  # Process genes in chunks
         gene_means.extend(batch.mean(axis=0).tolist())  # Compute mean across samples
         gene_vars.extend(batch.var(axis=0).tolist())  # Compute variance across samples
 
@@ -1162,7 +1309,7 @@ def select_highly_variable_genes(df, top_n=2000, batch_size=5000):
     gene_vars = np.array(gene_vars)
 
     # Compute dispersion (variance-to-mean ratio) safely
-    with np.errstate(divide='ignore', invalid='ignore'):
+    with np.errstate(divide="ignore", invalid="ignore"):
         dispersion = gene_vars / gene_means
         dispersion[np.isnan(dispersion)] = 0  # Replace NaN with 0
         dispersion[np.isinf(dispersion)] = 0  # Replace Inf with 0
@@ -1178,37 +1325,40 @@ def select_highly_variable_genes(df, top_n=2000, batch_size=5000):
 
 
 # ---------------------------------------------------------------------------------------------------
-# Expression VISp dataset   
+# Expression VISp dataset
 # (Note from Jorge: I did not change this function, but I am leaving it here for completeness)
 # ---------------------------------------------------------------------------------------------------
+
 
 def get_dataset_exp(cfg):
     # adata = ad.read_h5ad('/local/home/palumboe/persist/data/VISp_filtered_cells.h5ad')
     path_data = os.path.join(cfg.data.dir_data, "VISp_filtered_cells.h5ad")
     adata = ad.read_h5ad(path_data)
     # restrict to 10k highly variable genes
-    adata = adata[:,adata.var['highly_variable']].copy()
+    adata = adata[:, adata.var["highly_variable"]].copy()
 
     # convert categorical cell type labels to numbers
-    adata.obs['cell_types_25_codes'] = pd.Categorical(adata.obs['cell_types_25']).codes
+    adata.obs["cell_types_25_codes"] = pd.Categorical(adata.obs["cell_types_25"]).codes
 
     # save binarized data in a separate layer
-    adata.layers['bin'] = (adata.X>0).astype(np.float32)
+    adata.layers["bin"] = (adata.X > 0).astype(np.float32)
 
     train_ind, val_ind = train_test_split(np.arange(adata.shape[0]), train_size=0.8)
 
-    print(f'{adata.shape[0]} total samples')
-    print(f'{np.size(train_ind)} in training set')
-    print(f'{np.size(val_ind)} in validation set')
+    print(f"{adata.shape[0]} total samples")
+    print(f"{np.size(train_ind)} in training set")
+    print(f"{np.size(val_ind)} in validation set")
 
     # These are views, so they do not take up memory
-    adata_train = adata[train_ind,:]
-    adata_val = adata[val_ind,:]
+    adata_train = adata[train_ind, :]
+    adata_val = adata[val_ind, :]
 
-    train_dst = ExpressionDataset(adata_train.layers['bin'], adata_train.obs['cell_types_25_codes'].values)
-    val_dst = ExpressionDataset(adata_val.layers['bin'], adata_val.obs['cell_types_25_codes'].values)
-
-
+    train_dst = ExpressionDataset(
+        adata_train.layers["bin"], adata_train.obs["cell_types_25_codes"].values
+    )
+    val_dst = ExpressionDataset(
+        adata_val.layers["bin"], adata_val.obs["cell_types_25_codes"].values
+    )
 
     gene_list = adata.var_names
 
@@ -1238,13 +1388,13 @@ def get_dataset_exp(cfg):
 
 
 class ExpressionDataset(Dataset):
-    '''
+    """
     Gene expression dataset capable of using subsets of inputs.
 
     Args:
       data: array of inputs with size (samples, dim).
       labels: array of labels with size (samples,) or (samples, dim).
-    '''
+    """
 
     def __init__(self, data, output):
         self.input_size = data.shape[1]
@@ -1265,14 +1415,14 @@ class ExpressionDataset(Dataset):
         self.output_issparse = issparse(output)
 
     def set_inds(self, inds, delete_remaining=False):
-        '''
+        """
         Set input indices to be returned.
 
         Args:
           inds: list/array of selected indices.
           delete_remaining: whether to permanently delete the indices that are
             not selected.
-        '''
+        """
         if inds is None:
             assert not delete_remaining
             inds = np.arange(self._data.shape[1])
@@ -1302,14 +1452,14 @@ class ExpressionDataset(Dataset):
                 self.data = self._data[:, inds]
 
     def set_output_inds(self, inds, delete_remaining=False):
-        '''
+        """
         Set output inds to be returned. Only for use with multivariate outputs.
 
         Args:
           inds: list/array of selected indices.
           delete_remaining: whether to permanently delete the indices that are
             not selected.
-        '''
+        """
         if inds is None:
             assert not delete_remaining
 
@@ -1363,13 +1513,4 @@ class ExpressionDataset(Dataset):
             output = self.output[index].toarray().flatten()
         else:
             output = self.output[index]
-        return data, {'cell_types_25':output}
-
-
-
-
-
-
-
-
-
+        return data, {"cell_types_25": output}

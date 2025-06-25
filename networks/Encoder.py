@@ -108,7 +108,10 @@ class TaskEncoder(nn.Module):
             ]
         )
         self.task_enc = nn.Sequential(*modules)
-        if cfg.data.task_types[str_task] == "classification":
+        if (
+            cfg.data.task_types[str_task] == "binary_classification"
+            or cfg.data.task_types[str_task] == "mc_classification"
+        ):
             # self.linear_out = nn.Sequential(
             #     nn.Linear(cfg.model.hidden_dim, cfg.model.task_output_dim[str_task]),
             #     nn.LogSoftmax(dim=-1),
