@@ -19,6 +19,7 @@ from config.NDSConfig import LogConfig
 from config.NDSConfig import AprioriGeneConfig
 from config.NDSConfig import AdditionalGeneConfig
 from config.NDSConfig import RandomGeneConfig
+from config.NDSConfig import AllGeneConfig
 
 from networks.NDSNet import NDSNet
 from utils import dataset
@@ -36,6 +37,7 @@ cs.store(group="model", name="model", node=ModelConfig)
 cs.store(group="gene", name="apriori", node=AprioriGeneConfig)
 cs.store(group="gene", name="additional", node=AdditionalGeneConfig)
 cs.store(group="gene", name="random", node=RandomGeneConfig)
+cs.store(group="gene", name="all", node=AllGeneConfig)
 cs.store(name="base_config", node=NDSConfig)
 
 torch.use_deterministic_algorithms(False)
