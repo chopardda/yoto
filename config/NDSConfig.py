@@ -60,6 +60,7 @@ class VISpDataConfig(DataConfig):
     save_df: bool = False
 
     modality: str = "rna"
+    layer_rna: str = "bin" # options ["log1pcpm", "bin"]
 
     num_features_transcripts: int = 1000
     # num_features_proteins: int = 10000

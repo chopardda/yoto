@@ -1069,7 +1069,7 @@ def get_dataset_VISp(cfg):
         print("path data", path_data)
 
         transcript_df, labels, mappings = load_VISp_data(
-            h5ad_file=path_data, label_names=cfg.data.task_names, mode=cfg.data.mode
+            h5ad_file=path_data, layer_rna=cfg.data.layer_rna
         )
 
     # get gene lists for transcriptomics and proteomics
@@ -1195,8 +1195,7 @@ class VISpData(Dataset):
 
 def load_VISp_data(
     h5ad_file="data/VISp_filtered_cells_extended_obs.h5ad",
-    label_names=[],
-    mode="all",
+    layer_rna="bin" # options ["log1pcpm", "bin"]
 ):
     """
     Load VISp data and return a DataFrame with the gene expression data and a DataFrame with the labels.
@@ -1207,9 +1206,9 @@ def load_VISp_data(
     # restrict to 10k highly variable genes
     adata = adata[:, adata.var["highly_variable"]].copy()
     # save binarized data in a separate layer
-    adata.layers["bin"] = (adata.X > 0).astype(np.float32)
+    adata.layers["bin"] = (adata.X > 0).astype(np.float32) 
     # Load the transcript data into a pandas dataframe
-    rna_df = pd.DataFrame(adata.layers["bin"].toarray(), columns=adata.var_names)
+    rna_df = pd.DataFrame(adata.layers[layer_rna].toarray(), columns=adata.var_names) #TODO: use bin/raw depending on layer param!
 
     print("VISp rna_df shape", rna_df.shape)
     rna_df.index = adata.obs.index
