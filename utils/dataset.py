@@ -924,16 +924,6 @@ def load_COVID_data(cfg):
 
             all_dfs.append(df)
 
-    # def check_tuple_elements(t):
-    #     if all(x == t[0] for x in t):
-    #         return False
-    #     else:
-    #         return True
-
-    # for e,element in enumerate(zip(*gene_ids_list)):
-    #     if check_tuple_elements(element):
-    #         print(f"Tuple at index {e} is different: {element}")
-
     # Concatenate all dataframes on the row axis
     final_df = pd.concat(all_dfs, axis=0)
     final_df.columns = gene_ids_list[0]
@@ -1074,7 +1064,10 @@ def get_dataset_VISp(cfg):
             }
             labels[label] = pd.Categorical(df_ad.obs[label]).codes
     else:
+        print("Loading raw data")
         path_data = os.path.join(cfg.data.dir_data, cfg.data.fn_data)
+        print("path data", path_data)
+
         transcript_df, labels, mappings = load_VISp_data(
             h5ad_file=path_data, label_names=cfg.data.task_names, mode=cfg.data.mode
         )
@@ -1174,7 +1167,9 @@ class VISpData(Dataset):
             self.labels = self.y.iloc[int(0.8 * self.num_samples) :, :]
             if scaler is not None and cfg.data.scale_data:
                 self.scaler = scaler
-        print(self.data.shape, self.labels.shape)
+        
+        print("self.data shape", self.data.shape)
+        print("self.label shape", self.labels.shape)
         # scale data if needed
         if cfg.data.scale_data:
             self.data = self.scaler.transform(self.data)
@@ -1183,7 +1178,6 @@ class VISpData(Dataset):
         return len(self.labels)
 
     def __getitem__(self, idx):
-
         labels = {}
         for str_t in self.label_names:
             if str_t in self.targets_log_transform:
@@ -1202,15 +1196,13 @@ class VISpData(Dataset):
 def load_VISp_data(
     h5ad_file="data/VISp_filtered_cells_extended_obs.h5ad",
     label_names=[],
-    mode="selected",
+    mode="all",
 ):
     """
     Load VISp data and return a DataFrame with the gene expression data and a DataFrame with the labels.
     Returns the dataframe with rna data, labels, and mappings to keep track of the meaning of numerical labels.
     """
     # see 00_data_proc.ipynb for details on how the .h5ad file was created
-    # adata = ad.read_h5ad('/local/home/palumboe/persist/data/VISp_filtered_cells_extended_obs.h5ad')
-    # adata = ad.read_h5ad('/mnt/data/Projects/multi-omics-project/data/persist/VISp_filtered_cells_extended_obs.h5ad')
     adata = ad.read_h5ad(h5ad_file)
     # restrict to 10k highly variable genes
     adata = adata[:, adata.var["highly_variable"]].copy()
@@ -1218,56 +1210,8 @@ def load_VISp_data(
     adata.layers["bin"] = (adata.X > 0).astype(np.float32)
     # Load the transcript data into a pandas dataframe
     rna_df = pd.DataFrame(adata.layers["bin"].toarray(), columns=adata.var_names)
-    if mode == "random32":
-        rna_df = rna_df.sample(n=32, axis=1, random_state=42)
-    elif mode == "selected":
-        cols_to_select = [
-            "Cdh9",
-            "Col5a1",
-            "Cox6a2",
-            "Cplx3",
-            "Cpne4",
-            "Egln3",
-            "Fezf2",
-            "Grik3",
-            "Grm8",
-            "Gsg1l",
-            "Hs3st4",
-            "Hspb3",
-            "Il1rapl2",
-            "Kcnk2",
-            "Kit",
-            "Meis2",
-            "Mybpc1",
-            "Pdlim1",
-            "Pdzrn3",
-            "Plxna4",
-            "Ptchd2",
-            "Ptprm",
-            "Ramp3",
-            "Reln",
-            "Rtn4rl2",
-            "Rxfp1",
-            "Sema5a",
-            "Shisa8",
-            "Sp8",
-            "Teddm3",
-            "Tox",
-            "Trp53i11",
-        ]
-        other_cols = rna_df.columns.difference(cols_to_select)
-        random_cols = np.random.choice(other_cols, 5000, replace=False)
-        cols_to_select.extend(random_cols)
-        print("Selected genes:", cols_to_select)
-        rna_df = rna_df[cols_to_select]
-    elif mode == "custom":
-        file_path = "/local/home/palumboe/multi-omics-project/experiments/logs/diffgsel_initial_selection_lr5e-3_1000_1_k_wd0.01/topk_genes_epoch_999.npy"
-        topk_genes = np.load(file_path)
-        print("Selected genes:", topk_genes)
-        rna_df = rna_df[topk_genes]
-    elif mode == "all":
-        pass
-    print(rna_df.shape)
+
+    print("VISp rna_df shape", rna_df.shape)
     rna_df.index = adata.obs.index
     rna_df.index.name = None
     rna_df.columns.name = None

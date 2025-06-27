@@ -3,7 +3,7 @@ defaults:
   - data: VISp
   - log: log
   - model: model
-  - gene: random
+  - gene: all
   - _self_
 
 model:
@@ -31,11 +31,10 @@ gene:
 
 data:
   dir_data: "data/"
-  fn_data: "VISp_filtered_cells_extended_obs.h5ad"                            # used if load_df = False
-  load_df: True                                       # if true --> load saved df instead, NOT the one specified in fn_data
+  fn_data: "VISp_filtered_cells_extended_obs.h5ad"     # used if load_df = False
+  load_df: False                                       # if true --> load saved preprocessed df instead, NOT the one specified in fn_data
   preprocess_data_folder: "data/"                     # where prepocessed and saved df is
   preprocess_data_file: "mtl_visp_data.h5ad"          # preprocessed df file
-  mode: "all"     
   save_df: False                                      # if true --> save the df to preprocess_data_file
 
   modality: "rna"               # modality of the data, only "rna" is supported for VISp
@@ -43,7 +42,6 @@ data:
   scale_data: False             # Whether to use StandardScaler on the features
 
   task_names: [ 'cell_types_25'] #, 'subclass', 'cluster']
-  task_types: { "cell_types_25": 'mc_classification'} #, "subclass": 'classification', "cluster": "classification"}
   targets_log_transform: []
 
 log: 
