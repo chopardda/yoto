@@ -1183,10 +1183,13 @@ class VISpData(Dataset):
         return len(self.labels)
 
     def __getitem__(self, idx):
+
         labels = {}
         for str_t in self.label_names:
             if str_t in self.targets_log_transform:
                 labels[str_t] = (torch.tensor(self.labels[str_t].iloc[idx]) + 1).log()
+            elif self.cfg.data.task_types[str_t].endswith("classification"):
+                labels[str_t] = torch.tensor(self.labels[str_t].iloc[idx]).long()
             else:
                 labels[str_t] = torch.tensor(self.labels[str_t].iloc[idx])
         return (

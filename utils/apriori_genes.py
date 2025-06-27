@@ -37,7 +37,7 @@ important_genes_dict = {
         ]
     },
 
-    "covid": {
+    "COVID": {
         "rna": [],
         "protein": [],
     },

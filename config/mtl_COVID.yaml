@@ -7,7 +7,7 @@ defaults:
   - _self_
 
 model:
-  batch_size: 512
+  batch_size: 8
   lr: 5e-3
   n_epochs: 2000
   n_epochs_warmup: 0
@@ -27,13 +27,14 @@ model:
 gene:
   from_file: False
   from_outrider: False
+  num_random_genes: 100
   # path_genes: "data/gene_list.txt"
 
 data: 
-  dir_data: "../multi-omics-project/data/"
+  dir_data: "data/"
   fn_data: "GSE154567_RAW"                            # used if load_df = False
   load_df: True                                       # if true --> load saved df instead, NOT the one specified in fn_data
-  preprocess_data_folder: "../multi-omics-project/data/"                     # where prepocessed and saved df is
+  preprocess_data_folder: "data/"                     # where prepocessed and saved df is
   preprocess_data_file: "mtl_covid_data.h5ad"         # preprocessed df file
   save_df: False                                      # if true --> save the df to preprocess_data_file  
 
@@ -43,7 +44,7 @@ data:
 
   # task_names: ["case", "failure_to_thrive", "onset_age", "OHCblPlus", "mmut"]
   task_names: [ 'celltype5'] #, 'subclass', 'cluster']
-  task_types: { "celltype5": 'classification'} #, "subclass": 'classification', "cluster": "classification"}
+  # task_types: { "celltype5": 'mc_classification'} #, "subclass": 'mc_classification', "cluster": "mc_classification"}
   targets_log_transform: []
 
 log: 

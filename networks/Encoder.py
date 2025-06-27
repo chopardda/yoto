@@ -128,7 +128,7 @@ class TaskEncoder(nn.Module):
                 cfg.model.hidden_dim, cfg.model.task_output_dim[str_task]
             )
         else:
-            sys.exit("task type not defined...exit")
+            sys.exit("task type not defined (options: regression, binary_classification, mc_classification)...exit")
 
     def forward(self, feats):
         out = self.linear_out(self.task_enc(feats))
