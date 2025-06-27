@@ -32,13 +32,15 @@ class NDSNet(pl.LightningModule):
             self.num_features = cfg.data.num_features_proteins
 
         self.log_score = nn.Parameter(
-            torch.empty(
+            torch.zeros(
                 size=(1, self.num_features),
                 device=cfg.model.device,
                 requires_grad=True,
             )
         )
-        if cfg.model.use_gene_embeddings:
+
+        # gene_embedding has size n_genes x 1 and is used to feed only the subset of genes as input (as opposed to the full set with a masking)
+        if cfg.model.use_gene_embeddings: 
             self.gene_embedding = torch.nn.Parameter(
                 torch.zeros(
                     (1, self.num_features),
@@ -47,7 +49,7 @@ class NDSNet(pl.LightningModule):
                 )
             )
 
-        # --DC: removed in TMS' version
+        # --DC: removed in TMS' version: less clean, can directly initialise as torch.zeros (or )
         # const_scores_initializer = "normal"
         # initializer = self.get_initializer(const_scores_initializer)
         # with torch.no_grad():
@@ -58,7 +60,7 @@ class NDSNet(pl.LightningModule):
         for str_t in cfg.data.task_names:
             task_net = TaskEncoder(cfg, str_t)
             self.task_modules[str_t] = task_net
-        # self.task_output = nn.Linear(cfg.model.hidden_dim, 2)
+
         self.task_enc = Encoder(cfg).to(cfg.model.device)
         self.auroc_metric = BinaryAUROC(thresholds=None)
         self.loss_functions = get_loss_functions_tasks(cfg)
@@ -67,9 +69,7 @@ class NDSNet(pl.LightningModule):
         # Store final scores
         # self.register_buffer("final_acc", torch.tensor(0))
         self.register_buffer("topk_mask", torch.ones((self.num_features)))
-        # self.register_buffer(
-        #     "topk_mask", torch.ones((cfg.data.num_features_transcripts))
-        # )
+
 
     def compute_loss(self, str_partition, logits, labels):
         # mc at test time is similar to ensemble, do we want this?
@@ -324,8 +324,8 @@ class NDSNet(pl.LightningModule):
             print("data shape:", data.shape)
             print("eff_data shape:", eff_data.shape)
             print(
-                "cfg.data.num_features_transcripts:",
-                self.cfg.data.num_features_transcripts,
+                "cfg.data.num_features:",
+                self.num_features,
             )
         if self.cfg.model.use_gene_embeddings:
             eff_data = eff_data + self.gene_embedding
@@ -353,9 +353,6 @@ class NDSNet(pl.LightningModule):
         return logits_out, sel.mean(dim=0)
 
     def configure_optimizers(self):
-        # opt = torch.optim.Adam(
-        #     self.parameters(), lr=self.cfg.model.lr, betas=(0.95, 0.999)
-        # )
         opt = torch.optim.AdamW(
             self.parameters(),
             lr=self.cfg.model.lr,
@@ -384,14 +381,15 @@ class NDSNet(pl.LightningModule):
         curr_temp = max(init_temp * math.exp(rate * self.current_epoch), final_temp)
         return curr_temp
 
+    # TODO: DC -> changed num_features_transcripts -> num_features
     def compute_current_topk(self):
         num_epochs_sel = self.cfg.model.n_epochs_k_annealing
         if num_epochs_sel > 0:
-            diff_k = self.cfg.data.num_features_transcripts - self.cfg.model.num_k
+            diff_k = self.num_features - self.cfg.model.num_k
             delta_k = diff_k / num_epochs_sel
             diff_e = self.current_epoch - self.cfg.model.n_epochs_warmup
             curr_k = int(
-                round(self.cfg.data.num_features_transcripts - delta_k * diff_e)
+                round(self.num_features - delta_k * diff_e)
             )
         else:
             curr_k = self.cfg.model.num_k
@@ -403,7 +401,6 @@ class NDSNet(pl.LightningModule):
 
         # features are already repeated by mc samples (in training mode)
         eff_bs = features.shape[0]
-        # eff_bs = features.shape[0] * self.cfg.model.n_mc # assumes same batch size
 
         if self.current_epoch < self.cfg.model.n_epochs_warmup:
             topk = self.num_features
@@ -429,9 +426,10 @@ class NDSNet(pl.LightningModule):
             hard=hard_samples,
         )
         permutation = sort.rsample([1])
-        # TODO: make num features adaptive to dataset input
+
+        #TODO: DC: changed num_features_transcripts -> num_features
         filled_topk_vec = (
-            (torch.arange(self.cfg.data.num_features_transcripts) < topk)
+            (torch.arange(self.num_features) < topk)
             .unsqueeze(0)
             .float()
             .to(self.cfg.model.device)
