@@ -292,9 +292,6 @@ class ModelConfig:
     num_hidden_layers: int = 3
     n_epochs_warmup: int = 0
     n_epochs_k_annealing: int = 0
-    power_k_schedule: int = 3       # CHECK
-    n_epochs_coarse: int = 250      # CHECK
-    k_coarse: int = 1000            # CHECK
     use_gene_embeddings: bool = False
     use_only_sel_genes: bool = False
 
