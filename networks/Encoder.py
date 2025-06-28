@@ -5,7 +5,6 @@ import torch.nn as nn
 class Encoder(nn.Module):
     def __init__(self, cfg):
         super(Encoder, self).__init__()
-
         if cfg.model.use_only_sel_genes:
             input_dim = cfg.model.num_k
         else:
