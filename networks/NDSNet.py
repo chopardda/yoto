@@ -3,8 +3,8 @@ import math
 import numpy as np
 import torch
 from torch import nn
-from torchmetrics.classification import BinaryAUROC
-from torchmetrics.classification import MulticlassAUROC
+from torchmetrics.classification import BinaryAUROC, BinaryF1Score, BinaryAccuracy
+from torchmetrics.classification import MulticlassAUROC, MulticlassF1Score, MulticlassAccuracy
 from torchmetrics.regression import (
     R2Score,
     MeanSquaredError,
@@ -49,19 +49,24 @@ class NDSNet(pl.LightningModule):
                 )
             )
 
-        # --DC: removed in TMS' version: less clean, can directly initialise as torch.zeros (or )
+        # --old version: less clean, can directly initialise as torch.zeros (or )
         # const_scores_initializer = "normal"
         # initializer = self.get_initializer(const_scores_initializer)
         # with torch.no_grad():
         #     initializer(self.log_score)
         self.estimate_log_scores = lambda x: self.log_score
 
+        #-- Shared encoder
+        self.task_enc = Encoder(cfg).to(cfg.model.device)
+        print(f"task_enc (shared encoder) {self.task_enc}")
+
+        #-- Task-specific heads
         self.task_modules = nn.ModuleDict()
         for str_t in cfg.data.task_names:
             task_net = TaskEncoder(cfg, str_t)
             self.task_modules[str_t] = task_net
+            print(f"task_modules {str_t} (task-specific head): {task_net}")
 
-        self.task_enc = Encoder(cfg).to(cfg.model.device)
         self.auroc_metric = BinaryAUROC(thresholds=None)
         self.loss_functions = get_loss_functions_tasks(cfg)
 
@@ -161,8 +166,6 @@ class NDSNet(pl.LightningModule):
             loss_all.append(loss_batch.unsqueeze(0))
             topk_mask_all.append(topk_batch.unsqueeze(0))
             for str_t in self.cfg.data.task_names:
-                # DC: changed from TMS code
-                # labels_all[str_t].append(labels_batch[str_t])
                 labels_all[str_t].append(labels_batch[str_t])
                 if (
                     logits_batch[str_t].dim() == 1
@@ -202,23 +205,50 @@ class NDSNet(pl.LightningModule):
                         ),
                     )
                 logits_mask_t = logits_mask_t.reshape_as(logits_all[str_t])
+                device = logits_mask_t.device
                 if self.cfg.model.task_output_dim[str_t] > 2:
+                    preds_class = logits_mask_t.argmax(dim=1)
+
+                    #-- AUROC
                     auroc_metric = MulticlassAUROC(
                         num_classes=self.cfg.model.task_output_dim[str_t],
                         average="macro",
                         thresholds=None,
                     )
-                    auroc = auroc_metric(logits_mask_t, labels_mask_t)
+                    #-- F1 score
+                    f1_metric = MulticlassF1Score(
+                        num_classes=self.cfg.model.task_output_dim[str_t],
+                        average="macro"
+                    ).to(device)
+                    #-- Accuracy
+                    accuracy_metric = MulticlassAccuracy(
+                        num_classes=self.cfg.model.task_output_dim[str_t]
+                    ).to(device)
                 else:
-                    print(str_t)
-                    auroc_metric = BinaryAUROC(thresholds=None)
-                    print(labels_mask_t)
-                    print(labels_mask_t.all(), labels_mask_t.any())
-                    auroc = auroc_metric(
-                        logits_mask_t,
-                        labels_mask_t,
+                    preds_class = (logits_mask_t > 0.5).long()
+                    print("task name", str_t)
+                    print("labels_mask_t", labels_mask_t)
+                    print(
+                        "labels_mask_t.all():", labels_mask_t.all(), 
+                        "labels_mask_t.any():", labels_mask_t.any()
                     )
+                    auroc_metric = BinaryAUROC(
+                        thresholds=None
+                    )
+                    f1_metric = BinaryF1Score().to(device)
+                    accuracy_metric = BinaryAccuracy().to(device)
+                    
+                # TODO: check sigmoid
+                # preds_prob = torch.sigmoid(logits_mask_t)
+                # auroc = auroc_metric(logits_mask_t if self.cfg.model.task_output_dim[str_t] > 2 else preds_prob, labels_mask_t)
+                auroc = auroc_metric(logits_mask_t, labels_mask_t)
+
+                f1_score = f1_metric(preds_class, labels_mask_t)
+                acc = accuracy_metric(preds_class, labels_mask_t)
+
                 self.log(f"val/auroc_{str_t}", auroc)
+                self.log(f"val/f1score_{str_t}", f1_score)
+                self.log(f"val/accuracy_{str_t}", acc)
 
             elif self.cfg.data.task_types[str_t] == "regression":
                 logits_mask_t = torch.masked_select(
@@ -345,9 +375,11 @@ class NDSNet(pl.LightningModule):
             topk_feat_data = sel_genes[sel_genes != 0].reshape(-1, self.cfg.model.num_k)
 
         enc_data = self.task_enc(topk_feat_data)
+        # print(f"forward self.task_enc {self.task_enc}")
 
         logits_out = {}
         for t in self.cfg.data.task_names:
+            # print(f"forward self.task_modules {self.task_modules[t]}")
             logits_out_t = self.task_modules[t](enc_data)
             logits_out[t] = logits_out_t
         return logits_out, sel.mean(dim=0)
