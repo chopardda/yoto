@@ -9,20 +9,17 @@ defaults:
 model:
   batch_size: 8
   lr: 5e-3
-  n_epochs: 2000
-  n_epochs_warmup: 0
-  n_epochs_k_annealing: 0
-  n_epochs_coarse: 0          # used for Covid and VISp
-  k_coarse: 1000              # used for Covid and VISp
+  n_epochs: 500
+  n_epochs_warmup: 100
+  n_epochs_k_annealing: 400
   use_batchnorm: False
   use_dropout: False
   num_hidden_layers: 1
   hard_samples: True
   n_mc: 1
-  num_k: 32
-  task_hidden_layers: {"celltype5":3, 'group': 3, 'patient': 3}
-  task_output_dim: {"celltype5": 11, 'group': 3, 'patient': 17}   # used for Covid and VISp
-  power_k_schedule: 2                                             # used for Covid and VISp
+  num_k: 25
+  task_hidden_layers: {"celltype5": 1} #, 'group': 3, 'patient': 3}
+  task_output_dim: {"celltype5": 11} #, 'group': 3, 'patient': 17} 
   
 gene:
   from_file: False
@@ -48,6 +45,6 @@ data:
   targets_log_transform: []
 
 log: 
-    wandb_entity: " "
-    wandb_group: " "
+    wandb_entity: ""
+    wandb_group: ""
     wandb_project_name: NDS

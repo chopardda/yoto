@@ -8,26 +8,30 @@ defaults:
 
 model:
   batch_size: 8
-  lr: 1e-3
-  n_epochs: 1000
-  n_epochs_warmup: 0
-  n_epochs_k_annealing: 0
-  n_epochs_coarse: 0            # used for Covid and VISp
-  k_coarse: 1000                # used for Covid and VISp
+  lr: 5e-3
+  n_epochs: 500
+  n_epochs_warmup: 100
+  n_epochs_k_annealing: 400
   use_batchnorm: False
   use_dropout: False
   num_hidden_layers: 1
-  hard_samples: True
+  hidden_dim: 128
+  hard_samples: False
+  add_gumbel_noise: False
   n_mc: 1
-  num_k: 22
-  task_hidden_layers: {"cluster": 3, "cell_types_25": 3, "subclass": 3, "class": 2}
-  task_output_dim: {"cluster": 100, "cell_types_25": 25, "subclass": 14, "class":2}   # used for Covid and VISp
-  power_k_schedule: 2                                                                 # used for Covid and VISp
+  use_gene_embeddings: False
+  use_only_sel_genes: False
+  init_temp: 10.0
+  final_temp: 0.01
+  num_k: 16
+  task_hidden_layers: {"cell_types_25": 1} # {"cluster": 3, "cell_types_25": 3, "subclass": 3, "class": 2}
+  task_output_dim: {"cell_types_25": 25} # {"cluster": 100, "cell_types_25": 25, "subclass": 14, "class":2}                                                           # used for Covid and VISp
   
 gene:
   from_file: False
-  # path_genes: "/usr/scratch/projects/nds/data/gene_list.txt"
+  # path_genes: "data/gene_list.txt"
   from_outrider: False
+  num_random_genes: 100
 
 data:
   dir_data: "data/"
@@ -46,6 +50,6 @@ data:
   targets_log_transform: []
 
 log: 
-    wandb_entity: " "
-    wandb_group: " "
+    wandb_entity: ""
+    wandb_group: ""
     wandb_project_name: NDS
