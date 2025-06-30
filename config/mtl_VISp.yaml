@@ -3,12 +3,11 @@ defaults:
   - data: VISp
   - log: log
   - model: model
-  - gene: random
+  - gene: all
   - _self_
 
 model:
-  batch_size: 8
-  lr: 5e-3
+  batch_size: 4
   n_epochs: 500
   n_epochs_warmup: 100
   n_epochs_k_annealing: 400
@@ -31,7 +30,7 @@ gene:
   from_file: False
   # path_genes: "data/gene_list.txt"
   from_outrider: False
-  num_random_genes: 100
+  # num_random_genes: 100
 
 data:
   dir_data: "data/"
