@@ -2,10 +2,16 @@ from dataclasses import dataclass, field
 
 from omegaconf import MISSING
 from typing import Dict, List, Any
-from utils.dataset import get_dataset_MMA, get_dataset_hcy, get_dataset_COVID, get_dataset_VISp
+from utils.dataset import (
+    get_dataset_MMA,
+    get_dataset_hcy,
+    get_dataset_COVID,
+    get_dataset_VISp,
+)
 
 # -------------------------------------------------------------------------------
 # Logging configuration
+
 
 @dataclass
 class LogConfig:
@@ -28,6 +34,7 @@ class LogConfig:
 # -------------------------------------------------------------------------------
 # Data configuration for different datasets
 
+
 @dataclass
 class DataConfig:
     dir_data: str = MISSING
@@ -37,13 +44,9 @@ class DataConfig:
     num_features_transcripts: int = 0
     num_features_proteins: int = 0
 
-    task_names: List[str] = field(
-        default_factory=list
-    )
-    task_types: Dict[str, str] = field(
-        default_factory=dict
-    )
-    mode : str = "selected"
+    task_names: List[str] = field(default_factory=list)
+    task_types: Dict[str, str] = field(default_factory=dict)
+    mode: str = "selected"
 
 
 @dataclass()
@@ -53,14 +56,14 @@ class VISpDataConfig(DataConfig):
     dir_data: str = "data"
     fn_data: str = "VISp_filtered_cells_extended_obs.h5ad"
 
-    preprocess_data_folder: str = 'preprocessed_dataset'
-    preprocess_data_file: str = 'mtl_visp_data.h5ad'
-    df_name: str = 'visp'
+    preprocess_data_folder: str = "preprocessed_dataset"
+    preprocess_data_file: str = "mtl_visp_data.h5ad"
+    df_name: str = "visp"
     load_df: bool = False
     save_df: bool = False
 
     modality: str = "rna"
-    layer_rna: str = "bin" # options ["log1pcpm", "bin"]
+    layer_rna: str = "bin"  # options ["log1pcpm", "bin"]
 
     num_features_transcripts: int = 1000
     # num_features_proteins: int = 10000
@@ -88,21 +91,22 @@ class VISpDataConfig(DataConfig):
         }
     )
 
+
 @dataclass()
 class COVIDDataConfig(DataConfig):
     name: str = "COVID"
 
     dir_data: str = "data"
     fn_data: str = "GSE154567_RAW"
-    
-    preprocess_data_folder: str = 'preprocessed_dataset'
-    preprocess_data_file: str = 'mtl_covid_data.h5ad'
-    df_name: str = 'covid'
+
+    preprocess_data_folder: str = "preprocessed_dataset"
+    preprocess_data_file: str = "mtl_covid_data.h5ad"
+    df_name: str = "covid"
     load_df: bool = False
     save_df: bool = False
 
     modality: str = "rna"
-    
+
     num_features_transcripts: int = 10000
     # num_features_proteins: int = 10000
 
@@ -112,19 +116,18 @@ class COVIDDataConfig(DataConfig):
 
     task_names: List[str] = field(
         default_factory=lambda: [
-            "celltype5", # main task
+            "celltype5",  # main task
             "group",
             "patient",
         ]
     )
     task_types: Dict[str, str] = field(
         default_factory=lambda: {
-            "celltype5": "mc_classification", # 9-class classification 
-            "group": "mc_classification", # 3-class classification (moderate/severe/recovery)
+            "celltype5": "mc_classification",  # 9-class classification
+            "group": "mc_classification",  # 3-class classification (moderate/severe/recovery)
             "patient": "binary_classification",
         }
     )
-
 
 
 @dataclass()
@@ -143,13 +146,13 @@ class MMADataConfig(DataConfig):
     X_transform: str = "log1p"
     targets_log_transform: list = MISSING
     scale_data: bool = True
-    
+
     num_workers: int = 8
 
     task_names: List[str] = field(
         default_factory=lambda: [
-            "OHCblPlus", # main task (PI incorporation),
-            "OHCblPlus_clf", # main task (binary version)
+            "OHCblPlus",  # main task (PI incorporation),
+            "OHCblPlus_clf",  # main task (binary version)
             "case",
             "mma_group",
             "mut_category",
@@ -157,8 +160,8 @@ class MMADataConfig(DataConfig):
             "cCSS",
             "onset_age",
             "mmut",
-            "AdoCblPlus", 
-            "AdoCblMinus", 
+            "AdoCblPlus",
+            "AdoCblMinus",
         ]
     )
     task_types: Dict[str, str] = field(
@@ -169,11 +172,11 @@ class MMADataConfig(DataConfig):
             "mma_group": "mc_classification",
             "mut_category": "mc_classification",
             "failure_to_thrive": "binary_classification",
-            "cCSS": "mc_classification", # ordinal classification
+            "cCSS": "mc_classification",  # ordinal classification
             "onset_age": "regression",
             "mmut": "regression",
-            "AdoCblPlus": "regression", 
-            "AdoCblMinus": "regression",             
+            "AdoCblPlus": "regression",
+            "AdoCblMinus": "regression",
         }
     )
 
@@ -204,7 +207,7 @@ class HCYDataConfig(DataConfig):
             "CN_Cbl",
             "Me_Cbl",
             "Methionine_0",
-            "PI_activity"
+            "PI_activity",
         ]
     )
     task_types: Dict[str, str] = field(
@@ -216,12 +219,14 @@ class HCYDataConfig(DataConfig):
             "CN_Cbl": "regression",
             "Me_Cbl": "regression",
             "Methionine_0": "regression",
-            "PI_activity": "regression"
+            "PI_activity": "regression",
         }
     )
 
+
 # -------------------------------------------------------------------------------
 # Gene configuration
+
 
 @dataclass
 class GeneConfig:
@@ -239,7 +244,7 @@ class AprioriGeneConfig(GeneConfig):
     from_file: bool = False
     path_genes: str = ""
     from_outrider: bool = False
-    
+
     gene_list_transcript: List[str] = field(init=False)
     gene_list_protein: List[str] = field(init=False)
 
@@ -272,6 +277,7 @@ class AllGeneConfig(GeneConfig):
 # -------------------------------------------------------------------------------
 # Model configuration
 
+
 @dataclass
 class ModelConfig:
     name: str = "subset"
@@ -295,7 +301,7 @@ class ModelConfig:
     use_gene_embeddings: bool = False
     use_only_sel_genes: bool = False
 
-    hidden_dim: int = 22
+    hidden_dim: int = 128
     task_output_dim: Dict[str, int] = field(
         default_factory=lambda: {
             "case": 2,
@@ -325,6 +331,7 @@ class ModelConfig:
 
 # -------------------------------------------------------------------------------
 # Base configuration class
+
 
 @dataclass
 class NDSConfig:
