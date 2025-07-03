@@ -230,6 +230,7 @@ class HCYDataConfig(DataConfig):
 
 @dataclass
 class GeneConfig:
+    name: str = MISSING
     apriori_genes_transcript: List[str] = field(default_factory=list)
     apriori_genes_protein: List[str] = field(default_factory=list)
     gene_list_transcript: List[str] = field(default_factory=list)
@@ -298,6 +299,7 @@ class ModelConfig:
     num_hidden_layers: int = 3
     n_epochs_warmup: int = 0
     n_epochs_k_annealing: int = 0
+    sample_level_scores: bool = False
     use_gene_embeddings: bool = False
     use_only_sel_genes: bool = False
 
