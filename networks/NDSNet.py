@@ -4,7 +4,11 @@ import numpy as np
 import torch
 from torch import nn
 from torchmetrics.classification import BinaryAUROC, BinaryF1Score, BinaryAccuracy
-from torchmetrics.classification import MulticlassAUROC, MulticlassF1Score, MulticlassAccuracy
+from torchmetrics.classification import (
+    MulticlassAUROC,
+    MulticlassF1Score,
+    MulticlassAccuracy,
+)
 from torchmetrics.regression import (
     R2Score,
     MeanSquaredError,
@@ -24,7 +28,7 @@ class NDSNet(pl.LightningModule):
     def __init__(self, cfg):
         super().__init__()
         self.cfg = cfg
-        self.save_hyperparameters()
+        self.sample_level_scores = cfg.model.sample_level_scores
 
         if cfg.data.modality == "rna":
             self.num_features = cfg.data.num_features_transcripts
@@ -40,7 +44,7 @@ class NDSNet(pl.LightningModule):
         )
 
         # gene_embedding has size n_genes x 1 and is used to feed only the subset of genes as input (as opposed to the full set with a masking)
-        if cfg.model.use_gene_embeddings: 
+        if cfg.model.use_gene_embeddings:
             self.gene_embedding = torch.nn.Parameter(
                 torch.zeros(
                     (1, self.num_features),
@@ -56,11 +60,11 @@ class NDSNet(pl.LightningModule):
         #     initializer(self.log_score)
         self.estimate_log_scores = lambda x: self.log_score
 
-        #-- Shared encoder
+        # -- Shared encoder
         self.task_enc = Encoder(cfg).to(cfg.model.device)
         print(f"task_enc (shared encoder) {self.task_enc}")
 
-        #-- Task-specific heads
+        # -- Task-specific heads
         self.task_modules = nn.ModuleDict()
         for str_t in cfg.data.task_names:
             task_net = TaskEncoder(cfg, str_t)
@@ -74,7 +78,7 @@ class NDSNet(pl.LightningModule):
         # Store final scores
         # self.register_buffer("final_acc", torch.tensor(0))
         self.register_buffer("topk_mask", torch.ones((self.num_features)))
-
+        self.save_hyperparameters()
 
     def compute_loss(self, str_partition, logits, labels):
         # mc at test time is similar to ensemble, do we want this?
@@ -209,18 +213,18 @@ class NDSNet(pl.LightningModule):
                 if self.cfg.model.task_output_dim[str_t] > 2:
                     preds_class = logits_mask_t.argmax(dim=1)
 
-                    #-- AUROC
+                    # -- AUROC
                     auroc_metric = MulticlassAUROC(
                         num_classes=self.cfg.model.task_output_dim[str_t],
                         average="macro",
                         thresholds=None,
                     )
-                    #-- F1 score
+                    # -- F1 score
                     f1_metric = MulticlassF1Score(
                         num_classes=self.cfg.model.task_output_dim[str_t],
-                        average="macro"
+                        average="macro",
                     ).to(device)
-                    #-- Accuracy
+                    # -- Accuracy
                     accuracy_metric = MulticlassAccuracy(
                         num_classes=self.cfg.model.task_output_dim[str_t]
                     ).to(device)
@@ -229,15 +233,15 @@ class NDSNet(pl.LightningModule):
                     print("task name", str_t)
                     print("labels_mask_t", labels_mask_t)
                     print(
-                        "labels_mask_t.all():", labels_mask_t.all(), 
-                        "labels_mask_t.any():", labels_mask_t.any()
+                        "labels_mask_t.all():",
+                        labels_mask_t.all(),
+                        "labels_mask_t.any():",
+                        labels_mask_t.any(),
                     )
-                    auroc_metric = BinaryAUROC(
-                        thresholds=None
-                    )
+                    auroc_metric = BinaryAUROC(thresholds=None)
                     f1_metric = BinaryF1Score().to(device)
                     accuracy_metric = BinaryAccuracy().to(device)
-                    
+
                 # TODO: check sigmoid
                 # preds_prob = torch.sigmoid(logits_mask_t)
                 # auroc = auroc_metric(logits_mask_t if self.cfg.model.task_output_dim[str_t] > 2 else preds_prob, labels_mask_t)
@@ -420,9 +424,7 @@ class NDSNet(pl.LightningModule):
             diff_k = self.num_features - self.cfg.model.num_k
             delta_k = diff_k / num_epochs_sel
             diff_e = self.current_epoch - self.cfg.model.n_epochs_warmup
-            curr_k = int(
-                round(self.num_features - delta_k * diff_e)
-            )
+            curr_k = int(round(self.num_features - delta_k * diff_e))
         else:
             curr_k = self.cfg.model.num_k
         return curr_k
@@ -445,7 +447,8 @@ class NDSNet(pl.LightningModule):
                 topk = self.compute_current_topk()
 
         log_scores = self.estimate_log_scores(features)
-        log_scores = log_scores.repeat(eff_bs, 1)
+        if self.sample_level_scores:
+            log_scores = log_scores.repeat(eff_bs, 1)
 
         if self.training:
             resample_scores = self.cfg.model.add_gumbel_noise
@@ -459,7 +462,6 @@ class NDSNet(pl.LightningModule):
         )
         permutation = sort.rsample([1])
 
-        #TODO: DC: changed num_features_transcripts -> num_features
         filled_topk_vec = (
             (torch.arange(self.num_features) < topk)
             .unsqueeze(0)

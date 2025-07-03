@@ -52,13 +52,12 @@ def run_main(cfg: NDSConfig):
         wandb.login(host="https://api.wandb.ai")
     pl.seed_everything(cfg.seed, workers=True)
 
-    # Set the apriori gene set based on the configuration 
+    # Set the apriori gene set based on the configuration
     cfg.gene.apriori_genes_transcript = important_genes_dict[cfg.data.name]["rna"]
     cfg.gene.apriori_genes_protein = important_genes_dict[cfg.data.name]["protein"]
     if cfg.gene.name == "apriori":
         cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
         cfg.gene.gene_list_protein = cfg.gene.apriori_genes_protein
-
 
     print("=====================")
     print("=====================")
@@ -66,7 +65,9 @@ def run_main(cfg: NDSConfig):
     print("=====================")
     print("=====================")
 
-    train_loader, test_loader, train_dst, gene_list_transcript, gene_list_protein = dataset.get_dataset(cfg)
+    train_loader, test_loader, train_dst, gene_list_transcript, gene_list_protein = (
+        dataset.get_dataset(cfg)
+    )
     print("Dataset loaded in run_main")
 
     # Set the actual number of features based on the dataset
@@ -119,4 +120,4 @@ def run_main(cfg: NDSConfig):
 
 
 if __name__ == "__main__":
-     run_main()
+    run_main()
