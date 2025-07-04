@@ -2,6 +2,12 @@ from dataclasses import dataclass, field
 
 from omegaconf import MISSING
 from typing import Dict, List, Any
+from utils.dataset import (
+    get_dataset_MMA,
+    get_dataset_hcy,
+    get_dataset_COVID,
+    get_dataset_VISp,
+)
 
 # -------------------------------------------------------------------------------
 # Logging configuration
@@ -299,7 +305,7 @@ class ModelConfig:
     use_gene_embeddings: bool = False
     use_only_sel_genes: bool = False
 
-    hidden_dim: int = 22
+    hidden_dim: int = 128
     task_output_dim: Dict[str, int] = field(
         default_factory=lambda: {
             "case": 2,
