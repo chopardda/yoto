@@ -65,47 +65,48 @@ class Encoder(nn.Module):
 class TaskEncoder(nn.Module):
     def __init__(self, cfg, str_task):
         super(TaskEncoder, self).__init__()
-        module_init = []
-        module_init.append(
-            nn.Linear(cfg.model.hidden_dim, cfg.model.hidden_dim),
-        )
-        module_init.append(
-            nn.ReLU(True),
-        )
-        if cfg.model.use_batchnorm:
-            module_init.append(
-                nn.BatchNorm1d(cfg.model.hidden_dim),
-            )
-        if cfg.model.use_dropout:
-            module_init.append(
-                nn.Dropout(p=0.5),
-            )
         modules = []
-        modules.append(nn.Sequential(*module_init))
+        # module_init = []
+        # module_init.append(
+        #     nn.Linear(cfg.model.hidden_dim, cfg.model.hidden_dim),
+        # )
+        # module_init.append(
+        #     nn.ReLU(True),
+        # )
+        # if cfg.model.use_batchnorm:
+        #     module_init.append(
+        #         nn.BatchNorm1d(cfg.model.hidden_dim),
+        #     )
+        # if cfg.model.use_dropout:
+        #     module_init.append(
+        #         nn.Dropout(p=0.5),
+        #     )
+        # modules.append(nn.Sequential(*module_init))
 
-        module_hidden = []
-        module_hidden.append(
-            nn.Linear(cfg.model.hidden_dim, cfg.model.hidden_dim),
-        )
-        module_hidden.append(
-            nn.ReLU(True),
-        )
-
-        if cfg.model.use_batchnorm:
+        if cfg.model.task_hidden_layers[str_task] >= 1:
+            module_hidden = []
             module_hidden.append(
-                nn.BatchNorm1d(cfg.model.hidden_dim),
+                nn.Linear(cfg.model.hidden_dim, cfg.model.hidden_dim),
             )
-        if cfg.model.use_dropout:
             module_hidden.append(
-                nn.Dropout(p=0.5),
+                nn.ReLU(True),
             )
 
-        modules.extend(
-            [
-                nn.Sequential(*module_hidden)
-                for _ in range(cfg.model.task_hidden_layers[str_task] - 1)
-            ]
-        )
+            if cfg.model.use_batchnorm:
+                module_hidden.append(
+                    nn.BatchNorm1d(cfg.model.hidden_dim),
+                )
+            if cfg.model.use_dropout:
+                module_hidden.append(
+                    nn.Dropout(p=0.5),
+                )
+
+            modules.extend(
+                [
+                    nn.Sequential(*module_hidden)
+                    for _ in range(cfg.model.task_hidden_layers[str_task])
+                ]
+            )
         self.task_enc = nn.Sequential(*modules)
         if (
             cfg.data.task_types[str_task] == "binary_classification"
@@ -127,7 +128,9 @@ class TaskEncoder(nn.Module):
                 cfg.model.hidden_dim, cfg.model.task_output_dim[str_task]
             )
         else:
-            sys.exit("task type not defined (options: regression, binary_classification, mc_classification)...exit")
+            sys.exit(
+                "task type not defined (options: regression, binary_classification, mc_classification)...exit"
+            )
 
     def forward(self, feats):
         out = self.linear_out(self.task_enc(feats))
