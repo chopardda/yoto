@@ -280,6 +280,7 @@ class ModelConfig:
     batch_size: int = 32
     n_mc: int = 10
     lr: float = 5e-4
+    optimizer: str = "adamw"
     num_k: int = 22
     device: str = "cuda"
 
@@ -293,6 +294,7 @@ class ModelConfig:
     num_hidden_layers: int = 3
     n_epochs_warmup: int = 0
     n_epochs_k_annealing: int = 0
+    k_annealing_function: str = "linear"
     sample_level_scores: bool = False
     use_gene_embeddings: bool = False
     use_only_sel_genes: bool = False

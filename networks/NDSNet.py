@@ -389,21 +389,28 @@ class NDSNet(pl.LightningModule):
         return logits_out, sel.mean(dim=0)
 
     def configure_optimizers(self):
-        opt = torch.optim.AdamW(
-            self.parameters(),
-            lr=self.cfg.model.lr,
-            weight_decay=0.01,
-        )
-        lr_sched = torch.optim.lr_scheduler.CosineAnnealingLR(
-            opt, T_max=self.cfg.model.n_epochs, eta_min=0, last_epoch=-1
-        )
-        return {
-            "optimizer": opt,
-            "lr_scheduler": {
-                "scheduler": lr_sched,
-                "interval": "epoch",
-            },
-        }
+        assert self.cfg.model.optimizer in ["adam", "adamw"]
+        if self.cfg.model.optimizer == "adamw":
+            opt = torch.optim.AdamW(
+                self.parameters(),
+                lr=self.cfg.model.lr,
+                weight_decay=0.01,
+            )
+            lr_sched = torch.optim.lr_scheduler.CosineAnnealingLR(
+                opt, T_max=self.cfg.model.n_epochs, eta_min=0, last_epoch=-1
+            )
+            return {
+                "optimizer": opt,
+                "lr_scheduler": {
+                    "scheduler": lr_sched,
+                    "interval": "epoch",
+                },
+            }
+        elif self.cfg.model.optimizer == "adam":
+            opt = torch.optim.Adam(self.parameters(), lr=self.cfg.model.lr)
+            return {
+                "optimizer": opt,
+            }
 
     def compute_current_temperature(self):
         """
@@ -418,13 +425,24 @@ class NDSNet(pl.LightningModule):
         return curr_temp
 
     # TODO: DC -> changed num_features_transcripts -> num_features
-    def compute_current_topk(self):
+    def compute_current_topk_linear(self):
         num_epochs_sel = self.cfg.model.n_epochs_k_annealing
         if num_epochs_sel > 0:
             diff_k = self.num_features - self.cfg.model.num_k
             delta_k = diff_k / num_epochs_sel
             diff_e = self.current_epoch - self.cfg.model.n_epochs_warmup
             curr_k = int(round(self.num_features - delta_k * diff_e))
+        else:
+            curr_k = self.cfg.model.num_k
+        return curr_k
+
+    def compute_current_topk_exp(self):
+        num_epochs_sel = self.cfg.model.n_epochs_k_annealing
+        if num_epochs_sel > 0:
+            final_k = self.cfg.model.num_k
+            init_k = self.cfg.model.num_features
+            rate = (math.log(final_k) - math.log(init_k)) / float(num_epochs_sel)
+            curr_k = int(max(init_k * math.exp(rate * self.current_epoch), final_k))
         else:
             curr_k = self.cfg.model.num_k
         return curr_k
@@ -444,7 +462,11 @@ class NDSNet(pl.LightningModule):
             ):
                 topk = self.cfg.model.num_k
             else:
-                topk = self.compute_current_topk()
+                assert self.cfg.model.k_annealing in ["linear", "exp"]
+                if self.cfg.model.k_annealing_function == "linear":
+                    topk = self.compute_current_topk_linear()
+                elif self.cfg.model.k_annealing_function == "exp":
+                    topk = self.compute_current_topk_exp()
 
         log_scores = self.estimate_log_scores(features)
         if self.sample_level_scores:
