@@ -126,6 +126,14 @@ def get_dataset_MMA(cfg):
     """
     path_data = os.path.join(cfg.data.dir_data, cfg.data.fn_data)
 
+    # load data
+    transcript_df, protein_df, labels = load_matching_rna_and_protein_data(
+        h5mu_file=path_data,
+        label_names=cfg.data.task_names,
+        layer_rna=cfg.data.layer_rna,
+        layer_protein=cfg.data.layer_protein,
+    )
+
     # get gene lists for transcriptomics and proteomics
     if cfg.gene.name == "apriori":
         cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
@@ -152,18 +160,11 @@ def get_dataset_MMA(cfg):
             list(cfg.gene.apriori_genes_protein) + random_additional_genes_p
         )
     elif cfg.gene.name == "all":
-        cfg.gene.gene_list_transcript = []
-        cfg.gene.gene_list_protein = []
+        cfg.gene.gene_list_transcript = transcript_df.columns.tolist()
+        cfg.gene.gene_list_protein = protein_df.columns.tolist()
     else:
         raise NotImplementedError
 
-    # load data
-    transcript_df, protein_df, labels = load_matching_rna_and_protein_data(
-        h5mu_file=path_data,
-        label_names=cfg.data.task_names,
-        layer_rna=cfg.data.layer_rna,
-        layer_protein=cfg.data.layer_protein,
-    )
 
     # check if genes are in the data
     cfg.gene.gene_list_transcript = check_genes(
@@ -225,11 +226,11 @@ def get_dataset_MMA(cfg):
 
 def get_random_subset_of_geneids(fn_data, num_genes, apriori_genes):
     mdata = mudata.read(fn_data)
-    mdata_protcod = mdata[:, mdata.var["rna:annotation_gene_type"] == "protein_coding"]
+    mdata_protcod = mdata[:, mdata.var["rna:annotation_gene_type"] == "protein_coding"] #TODO: remove from here and only have in preprocessing
     rna_geneids = list(mdata_protcod["rna"].var["ensembl_geneid"].values)
     rna_geneids_wo_apriori = [x for x in rna_geneids if x not in apriori_genes]
     subset_geneids = np.random.choice(
-        rna_geneids_wo_apriori, size=num_genes, replace=True
+        rna_geneids_wo_apriori, size=num_genes, replace=False
     )
     return list(subset_geneids)
 
@@ -490,6 +491,14 @@ def get_dataset_hcy(cfg):
 
     path_data = os.path.join(cfg.data.dir_data, cfg.data.fn_data)
 
+    # load data, empty protein_df for now
+    transcript_df, protein_df, labels = load_data_hcy(
+        h5mu_file=path_data,
+        label_names=cfg.data.task_names,
+        layer_rna=cfg.data.layer_rna,
+        layer_protein=cfg.data.layer_protein,
+    )
+
     # get gene lists for transcriptomics and proteomics
     if cfg.gene.name == "apriori":
         cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
@@ -516,18 +525,11 @@ def get_dataset_hcy(cfg):
         #     list(cfg.gene.apriori_genes_protein) + random_additional_genes_p
         # )
     elif cfg.gene.name == "all":
-        cfg.gene.gene_list_transcript = []
+        cfg.gene.gene_list_transcript = transcript_df.columns.tolist()
         # cfg.gene.gene_list_protein = []
     else:
         raise NotImplementedError
 
-    # load data, empty protein_df for now
-    transcript_df, protein_df, labels = load_data_hcy(
-        h5mu_file=path_data,
-        label_names=cfg.data.task_names,
-        layer_rna=cfg.data.layer_rna,
-        layer_protein=cfg.data.layer_protein,
-    )
 
     # check if genes are in the data
     cfg.gene.gene_list_transcript = check_genes(
@@ -795,7 +797,7 @@ def get_dataset_COVID(cfg):
             list(cfg.gene.apriori_genes_transcript) + random_additional_genes_t
         )
     elif cfg.gene.name == "all":
-        cfg.gene.gene_list_transcript = []
+        cfg.gene.gene_list_transcript = transcript_df.columns.tolist()
     else:
         raise NotImplementedError
 
@@ -1027,7 +1029,7 @@ def load_COVID_data(cfg):
 def get_random_subset_of_geneids_from_df(df, num_genes, apriori_genes):
     all_geneids = list(df.columns)
     geneids_wo_apriori = [x for x in all_geneids if x not in apriori_genes]
-    subset_geneids = np.random.choice(geneids_wo_apriori, size=num_genes, replace=True)
+    subset_geneids = np.random.choice(geneids_wo_apriori, size=num_genes, replace=False)
     return list(subset_geneids)
 
 
