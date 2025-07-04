@@ -128,9 +128,10 @@ class NDSNet(pl.LightningModule):
             data, _, labels = batch
         elif self.cfg.data.modality == "protein":
             _, data, labels = batch
-        # data = data.to()device=self.cfg.model.device)
 
-        logits_out, _ = self(data, True)  # --DC: from TMS False->True
+        logits_out, _ = self(
+            data, self.cfg.model.hard_samples
+        )  # --DC: from TMS False->True
         losses = self.compute_loss("train", logits_out, labels)
         loss = losses.mean()
         self.log("train/loss", loss)
@@ -440,7 +441,7 @@ class NDSNet(pl.LightningModule):
         num_epochs_sel = self.cfg.model.n_epochs_k_annealing
         if num_epochs_sel > 0:
             final_k = self.cfg.model.num_k
-            init_k = self.cfg.model.num_features
+            init_k = self.num_features
             rate = (math.log(final_k) - math.log(init_k)) / float(num_epochs_sel)
             curr_k = int(max(init_k * math.exp(rate * self.current_epoch), final_k))
         else:
@@ -462,7 +463,7 @@ class NDSNet(pl.LightningModule):
             ):
                 topk = self.cfg.model.num_k
             else:
-                assert self.cfg.model.k_annealing in ["linear", "exp"]
+                assert self.cfg.model.k_annealing_function in ["linear", "exp"]
                 if self.cfg.model.k_annealing_function == "linear":
                     topk = self.compute_current_topk_linear()
                 elif self.cfg.model.k_annealing_function == "exp":
