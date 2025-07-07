@@ -14,7 +14,7 @@ model:
   n_epochs_k_annealing: 50
   use_batchnorm: False
   use_dropout: False
-  num_hidden_layers: 1
+  num_hidden_layers: 2
   hidden_dim: 128
   optimizer: "adam"
   hard_samples: True
