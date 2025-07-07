@@ -1,7 +1,10 @@
 import math
 
 import numpy as np
+import pandas as pd
 import torch
+import wandb
+from collections import Counter
 from torch import nn
 from torchmetrics.classification import BinaryAUROC, BinaryF1Score, BinaryAccuracy
 from torchmetrics.classification import (
@@ -78,6 +81,10 @@ class NDSNet(pl.LightningModule):
         # Store final scores
         # self.register_buffer("final_acc", torch.tensor(0))
         self.register_buffer("topk_mask", torch.ones((self.num_features)))
+
+        # to store gene selection mask
+        self.gene_mask_df = None
+
         self.save_hyperparameters()
 
     def compute_loss(self, str_partition, logits, labels):
@@ -285,13 +292,9 @@ class NDSNet(pl.LightningModule):
         log_scores_sorted, _ = torch.sort(self.log_score.data.clone(), descending=True)
         topk_score = log_scores_sorted[0, : self.cfg.model.num_k]
 
+        # self.log("validation/topk_score", topk_score.cpu().numpy())
+
         topk_mask_mean = torch.cat(topk_mask_all, dim=0).mean(dim=0)
-        data = [
-            [label, val.item()]
-            for (label, val) in zip(
-                self.cfg.gene.gene_list_transcript, topk_mask_mean
-            )  # TODO: only implemented for transcriptomics
-        ]
 
         if self.current_epoch >= self.cfg.model.n_epochs - 1:
             topk_indices = torch.topk(
@@ -313,38 +316,70 @@ class NDSNet(pl.LightningModule):
                     f"Gene: {self.cfg.gene.gene_list_transcript[idx]}, Mask_Ratio: {topk_mask_mean[idx].item()}"
                 )  # TODO: only implemented for transcriptomics
 
-    # TODO: if want to include a priori genes
-    # data = [
-    #     [self.cfg.gene.gene_names[label], val]
-    #     # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
-    #     for (label, val) in zip(self.cfg.gene.apriori_genes, topk_mask_mean)
-    # ]
-    # TODO: if want to include all genes
-    # data = [
-    #     [gene_name, val]
-    #     for (gene_name, val) in zip(self.cfg.gene.gene_names, topk_mask_mean)
-    # ]
-    # table = wandb.Table(data=data, columns=["gene", "mask ratio"])
-    # wandb.log(
-    #     {
-    #         "mask ratio": wandb.plot.bar(
-    #             table, "gene", "mask ratio", title="Selection Mask"
-    #         )
-    #     }
-    # )
+        # to save gene selection mask at each epoch
+        if self.cfg.data.modality == "rna":
+            gene_list = self.cfg.gene.gene_list_transcript
+            apriori_genes = self.cfg.gene.apriori_genes_transcript
+        elif self.cfg.data.modality == "protein":
+            gene_list = self.cfg.gene.gene_list_protein
+            apriori_genes = self.cfg.gene.apriori_genes_protein
 
-    # self.topk_mask = topk_mask_mean
+        if self.gene_mask_df is None: # Initialise dataframe first time
+            self.gene_mask_df = pd.DataFrame(index=gene_list).reset_index().rename(columns={"index": "gene"})
+            # print("initialisation", self.gene_mask_df)
+        
+        # create new column at each epoch for gene_mask_df (to store gene selection mask at each validation epoch)
+        self.gene_mask_df[str(self.current_epoch)] = topk_mask_mean.detach().cpu().numpy()
 
-    # for idx, gene_name in enumerate(self.cfg.gene.gene_names):
-    #     self.logger.log_metrics(
-    #         {f"selection_mask/{gene_name}": self.topk_mask[idx]}
-    #     )
-    # TODO: flag for selection mask logging
-    # for idx, gene in enumerate(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori]):
-    #     gene_name = self.cfg.gene.gene_names[gene]
-    #     self.logger.log_metrics(
-    #         {f"selection_mask/{gene_name}": self.topk_mask[idx]}
-    #     )
+        # Log the current table to wandb (ovewrites at each epoch)
+        if self.cfg.log.debug:
+            print("self.gene_mask_df", self.gene_mask_df)
+        table_df = wandb.Table(dataframe=self.gene_mask_df)
+        self.logger.experiment.log({"gene_mask_table": table_df})
+
+        # if want to include a priori genes (TODO: make flexible whether all genes or only a priori)
+        if self.cfg.data.name in ["mma", "hcy"]: # if the genes are by default given as EnsemblIDs, show the gene name instead
+            data_apriori = [
+                [self.cfg.gene.gene_names[label], val]
+                # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
+                for (label, val) in zip(apriori_genes, topk_mask_mean)
+            ]
+        else: # for datasets where the genes are labels with gene_id directly (TODO: always store the gene names/ensembl ids in correct fields)
+            data_apriori = [ 
+                [label, val.item()]
+                # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
+                for (label, val) in zip(apriori_genes, topk_mask_mean)
+            ]
+
+        # TODO: if want to include all genes
+        data_all_input_genes = [
+            [label, val.item()]
+            for (label, val) in zip(
+                gene_list, topk_mask_mean
+            )
+        ]
+
+        table_apriori_maskratio = wandb.Table(data=data_apriori, columns=["gene", "mask ratio"])
+        self.logger.experiment.log(
+            {
+                "mask ratio": wandb.plot.bar(
+                    table_apriori_maskratio, "gene", "mask ratio", title="a priori genes selection mask ratio"
+                )
+            }
+        )
+
+        # self.topk_mask = topk_mask_mean
+
+        # for idx, gene_name in enumerate(self.cfg.gene.gene_names):
+        #     self.logger.log_metrics(
+        #         {f"selection_mask/{gene_name}": self.topk_mask[idx]}
+        #     )
+        # TODO: flag for selection mask logging
+        # for idx, gene in enumerate(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori]):
+        #     gene_name = self.cfg.gene.gene_names[gene]
+        #     self.logger.log_metrics(
+        #         {f"selection_mask/{gene_name}": self.topk_mask[idx]}
+        #     )
 
     def forward(self, data, hard_samples):
         if not self.training:

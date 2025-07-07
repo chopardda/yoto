@@ -65,8 +65,8 @@ class VISpDataConfig(DataConfig):
     modality: str = "rna"
     layer_rna: str = "bin"  # options ["log1pcpm", "bin"]
 
-    num_features_transcripts: int = 1000
-    # num_features_proteins: int = 10000
+    num_features_transcripts: int = 10000
+    # num_features_proteins: int = 0
 
     X_transform: str = "log1p"
     targets_log_transform: list = MISSING

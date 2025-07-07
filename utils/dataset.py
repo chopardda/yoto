@@ -126,6 +126,14 @@ def get_dataset_MMA(cfg):
     """
     path_data = os.path.join(cfg.data.dir_data, cfg.data.fn_data)
 
+    # load data
+    transcript_df, protein_df, labels = load_matching_rna_and_protein_data(
+        h5mu_file=path_data,
+        label_names=cfg.data.task_names,
+        layer_rna=cfg.data.layer_rna,
+        layer_protein=cfg.data.layer_protein,
+    )
+
     # get gene lists for transcriptomics and proteomics
     if cfg.gene.name == "apriori":
         cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
@@ -152,18 +160,11 @@ def get_dataset_MMA(cfg):
             list(cfg.gene.apriori_genes_protein) + random_additional_genes_p
         )
     elif cfg.gene.name == "all":
-        cfg.gene.gene_list_transcript = []
-        cfg.gene.gene_list_protein = []
+        cfg.gene.gene_list_transcript = transcript_df.columns.tolist()
+        cfg.gene.gene_list_protein = protein_df.columns.tolist()
     else:
         raise NotImplementedError
 
-    # load data
-    transcript_df, protein_df, labels = load_matching_rna_and_protein_data(
-        h5mu_file=path_data,
-        label_names=cfg.data.task_names,
-        layer_rna=cfg.data.layer_rna,
-        layer_protein=cfg.data.layer_protein,
-    )
 
     # check if genes are in the data
     cfg.gene.gene_list_transcript = check_genes(
@@ -225,11 +226,11 @@ def get_dataset_MMA(cfg):
 
 def get_random_subset_of_geneids(fn_data, num_genes, apriori_genes):
     mdata = mudata.read(fn_data)
-    mdata_protcod = mdata[:, mdata.var["rna:annotation_gene_type"] == "protein_coding"]
+    mdata_protcod = mdata[:, mdata.var["rna:annotation_gene_type"] == "protein_coding"] #TODO: remove from here and only have in preprocessing
     rna_geneids = list(mdata_protcod["rna"].var["ensembl_geneid"].values)
     rna_geneids_wo_apriori = [x for x in rna_geneids if x not in apriori_genes]
     subset_geneids = np.random.choice(
-        rna_geneids_wo_apriori, size=num_genes, replace=True
+        rna_geneids_wo_apriori, size=num_genes, replace=False
     )
     return list(subset_geneids)
 
@@ -490,6 +491,14 @@ def get_dataset_hcy(cfg):
 
     path_data = os.path.join(cfg.data.dir_data, cfg.data.fn_data)
 
+    # load data, empty protein_df for now
+    transcript_df, protein_df, labels = load_data_hcy(
+        h5mu_file=path_data,
+        label_names=cfg.data.task_names,
+        layer_rna=cfg.data.layer_rna,
+        layer_protein=cfg.data.layer_protein,
+    )
+
     # get gene lists for transcriptomics and proteomics
     if cfg.gene.name == "apriori":
         cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
@@ -516,18 +525,11 @@ def get_dataset_hcy(cfg):
         #     list(cfg.gene.apriori_genes_protein) + random_additional_genes_p
         # )
     elif cfg.gene.name == "all":
-        cfg.gene.gene_list_transcript = []
+        cfg.gene.gene_list_transcript = transcript_df.columns.tolist()
         # cfg.gene.gene_list_protein = []
     else:
         raise NotImplementedError
 
-    # load data, empty protein_df for now
-    transcript_df, protein_df, labels = load_data_hcy(
-        h5mu_file=path_data,
-        label_names=cfg.data.task_names,
-        layer_rna=cfg.data.layer_rna,
-        layer_protein=cfg.data.layer_protein,
-    )
 
     # check if genes are in the data
     cfg.gene.gene_list_transcript = check_genes(
@@ -795,7 +797,7 @@ def get_dataset_COVID(cfg):
             list(cfg.gene.apriori_genes_transcript) + random_additional_genes_t
         )
     elif cfg.gene.name == "all":
-        cfg.gene.gene_list_transcript = []
+        cfg.gene.gene_list_transcript = transcript_df.columns.tolist()
     else:
         raise NotImplementedError
 
@@ -1027,7 +1029,7 @@ def load_COVID_data(cfg):
 def get_random_subset_of_geneids_from_df(df, num_genes, apriori_genes):
     all_geneids = list(df.columns)
     geneids_wo_apriori = [x for x in all_geneids if x not in apriori_genes]
-    subset_geneids = np.random.choice(geneids_wo_apriori, size=num_genes, replace=True)
+    subset_geneids = np.random.choice(geneids_wo_apriori, size=num_genes, replace=False)
     return list(subset_geneids)
 
 
@@ -1066,7 +1068,7 @@ def get_dataset_VISp(cfg):
     else:
         print("Loading raw data")
         path_data = os.path.join(cfg.data.dir_data, cfg.data.fn_data)
-        print("path data", path_data)
+        # print("path data", path_data)
 
         transcript_df, labels, mappings = load_VISp_data(
             h5ad_file=path_data, layer_rna=cfg.data.layer_rna
@@ -1088,7 +1090,7 @@ def get_dataset_VISp(cfg):
             list(cfg.gene.apriori_genes_transcript) + random_additional_genes_t
         )
     elif cfg.gene.name == "all":
-        cfg.gene.gene_list_transcript = []
+        cfg.gene.gene_list_transcript = transcript_df.columns.tolist()
     else:
         raise NotImplementedError
 
@@ -1207,8 +1209,30 @@ def load_VISp_data(
     adata = adata[:, adata.var["highly_variable"]].copy()
     # save binarized data in a separate layer
     adata.layers["bin"] = (adata.X > 0).astype(np.float32) 
+    # filter out samples from classes with less than 10 samples
+    # label_counts = adata.obs[target_var].value_counts()
+    # labels_to_keep = label_counts[label_counts >= 10].index
+
+    indices_to_keep = set(adata.obs.index)
+
+    # print("VISp all labels", adata.obs.columns)
+
+    for col in adata.obs.columns:
+        if col in ['cell_types_98', 'cell_types_50', 'cell_types_25']:
+            counts = adata.obs[col].value_counts()
+            labels_to_keep = counts[counts >= 10].index
+            # print("label", col, "labels_to_remove", counts[counts < 10].index)
+            # Keep only indices where the column value is in labels_to_keep
+            indices_col = set(adata[adata.obs[col].isin(labels_to_keep)].obs.index)
+            indices_to_keep &= indices_col  # intersection
+
+    adata_filtered = adata[adata.obs.index.isin(indices_to_keep)].copy()
+    # adata_filtered.obs[target_var] = (
+    #     adata_filtered.obs[target_var].astype("category").cat.codes
+    # )  # re-map the labels to be contiguous (0, 1, 2, ...)
+    adata = adata_filtered
     # Load the transcript data into a pandas dataframe
-    rna_df = pd.DataFrame(adata.layers[layer_rna].toarray(), columns=adata.var_names) #TODO: use bin/raw depending on layer param!
+    rna_df = pd.DataFrame(adata.layers[layer_rna].toarray(), columns=adata.var_names)
 
     print("VISp rna_df shape", rna_df.shape)
     rna_df.index = adata.obs.index
@@ -1218,11 +1242,9 @@ def load_VISp_data(
     labels = pd.DataFrame()
     mappings = {}
     for label in adata.obs.columns:
-        mappings[label] = {
-            code: categ
-            for code, categ in enumerate(pd.Categorical(adata.obs[label]).categories)
-        }
-        labels[label] = pd.Categorical(adata.obs[label]).codes
+        cat = pd.Categorical(adata_filtered.obs[label])
+        mappings[label] = {code: categ for code, categ in enumerate(cat.categories)}
+        labels[label] = cat.codes
     return rna_df, labels, mappings
 
 
