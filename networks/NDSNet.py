@@ -138,7 +138,7 @@ class NDSNet(pl.LightningModule):
 
         logits_out, _ = self(
             data, self.cfg.model.hard_samples
-        )  # --DC: from TMS False->True
+        )
         losses = self.compute_loss("train", logits_out, labels)
         loss = losses.mean()
         self.log("train/loss", loss)
@@ -334,8 +334,9 @@ class NDSNet(pl.LightningModule):
         # Log the current table to wandb (ovewrites at each epoch)
         if self.cfg.log.debug:
             print("self.gene_mask_df", self.gene_mask_df)
-        table_df = wandb.Table(dataframe=self.gene_mask_df)
-        self.logger.experiment.log({"gene_mask_table": table_df})
+        if self.current_epoch % 50 == 0:
+            table_df = wandb.Table(dataframe=self.gene_mask_df)
+            self.logger.experiment.log({"gene_mask_table": table_df})
 
         # if want to include a priori genes (TODO: make flexible whether all genes or only a priori)
         if self.cfg.data.name in ["mma", "hcy"]: # if the genes are by default given as EnsemblIDs, show the gene name instead
@@ -359,14 +360,15 @@ class NDSNet(pl.LightningModule):
             )
         ]
 
-        table_apriori_maskratio = wandb.Table(data=data_apriori, columns=["gene", "mask ratio"])
-        self.logger.experiment.log(
-            {
-                "mask ratio": wandb.plot.bar(
-                    table_apriori_maskratio, "gene", "mask ratio", title="a priori genes selection mask ratio"
-                )
-            }
-        )
+        if self.current_epoch % 50 == 0:
+            table_apriori_maskratio = wandb.Table(data=data_apriori, columns=["gene", "mask ratio"])
+            self.logger.experiment.log(
+                {
+                    "mask ratio": wandb.plot.bar(
+                        table_apriori_maskratio, "gene", "mask ratio", title="a priori genes selection mask ratio"
+                    )
+                }
+            )
 
         # self.topk_mask = topk_mask_mean
 
