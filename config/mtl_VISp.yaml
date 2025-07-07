@@ -7,10 +7,10 @@ defaults:
   - _self_
 
 model:
-  batch_size: 4
-  n_epochs: 500
-  n_epochs_warmup: 100
-  n_epochs_k_annealing: 400
+  batch_size: 128
+  n_epochs: 250
+  n_epochs_warmup: 10
+  n_epochs_k_annealing: 200
   use_batchnorm: False
   use_dropout: False
   num_hidden_layers: 1

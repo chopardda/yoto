@@ -1090,7 +1090,7 @@ def get_dataset_VISp(cfg):
             list(cfg.gene.apriori_genes_transcript) + random_additional_genes_t
         )
     elif cfg.gene.name == "all":
-        cfg.gene.gene_list_transcript = []
+        cfg.gene.gene_list_transcript = transcript_df.columns.tolist()
     else:
         raise NotImplementedError
 
