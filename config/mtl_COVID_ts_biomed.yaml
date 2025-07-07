@@ -1,0 +1,57 @@
+defaults:
+  - base_config
+  - data: COVID
+  - log: log
+  - model: model
+  - gene: random
+  - _self_
+
+model:
+  batch_size: 64
+  lr: 1e-3
+  optimizer: "adam"
+  n_epochs: 500
+  n_epochs_warmup: 0
+  n_epochs_k_annealing: 0
+  k_annealing_function: "exp"
+  use_batchnorm: False
+  use_dropout: False
+  num_hidden_layers: 3
+  hidden_dim: 128
+  hard_samples: False
+  add_gumbel_noise: False
+  n_mc: 1
+  num_k: 25
+  task_hidden_layers: {"celltype5": 1, 'group': 1, 'patient': 1} #, 'group': 3, 'patient': 3}
+  task_output_dim: {"celltype5": 11, 'group': 3, 'patient': 17} #, 'group': 3, 'patient': 17} 
+  
+gene:
+  from_file: False
+  from_outrider: False
+  num_random_genes: 10000
+
+data: 
+  dir_data: "/cluster/work/vogtlab/Projects/NDS"
+  fn_data: "GSE154567_RAW"                            # used if load_df = False
+  load_df: True                                       # if true --> load saved df instead, NOT the one specified in fn_data
+  preprocess_data_folder: "/cluster/work/vogtlab/Projects/NDS"                     # where prepocessed and saved df is
+  preprocess_data_file: "mtl_covid_data.h5ad"         # preprocessed df file
+  save_df: False                                      # if true --> save the df to preprocess_data_file  
+
+  modality: "rna"               # modality of the data, only "rna" is supported for COVID
+  X_transform: "raw"            # transformation to apply to the transcriptomic data ["raw", "log1p", "minmax"]   
+  scale_data: True             # Whether to use StandardScaler on the features                          
+
+  # task_names: ["case", "failure_to_thrive", "onset_age", "OHCblPlus", "mmut"]
+  task_names: [ "celltype5", "group", "patient"]
+  # task_types: { "celltype5": 'mc_classification'} #, "subclass": 'mc_classification', "cluster": "mc_classification"}
+  targets_log_transform: []
+  num_workers: 4
+
+log: 
+    wandb_entity: "thomassutter"
+    wandb_group: "20250704_2"
+    wandb_project_name: "nds_gene_selection"
+    wandb_local_instance: True
+    dir_logs: "/cluster/work/vogtlab/Group/suttetho/nds/experiments/logs"
+    dir_results: "/cluster/work/vogtlab/Group/suttetho/nds/experiments/logs"
