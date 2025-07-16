@@ -36,6 +36,10 @@ class NDSNet(pl.LightningModule):
             self.num_features = cfg.data.num_features_transcripts
         elif cfg.data.modality == "protein":
             self.num_features = cfg.data.num_features_proteins
+        elif cfg.data.modality == "rna_protein":
+            self.num_features = (
+                cfg.data.num_features_transcripts + cfg.data.num_features_proteins
+            )
 
         self.log_score = nn.Parameter(
             torch.zeros(
@@ -135,9 +139,7 @@ class NDSNet(pl.LightningModule):
         elif self.cfg.data.modality == "protein":
             _, data, labels = batch
 
-        logits_out, _ = self(
-            data, self.cfg.model.hard_samples
-        )  # --DC: from TMS False->True
+        logits_out, _ = self(data, self.cfg.model.hard_samples)
         losses = self.compute_loss("train", logits_out, labels)
         loss = losses.mean()
         self.log("train/loss", loss)
@@ -339,8 +341,9 @@ class NDSNet(pl.LightningModule):
         # Log the current table to wandb (ovewrites at each epoch)
         if self.cfg.log.debug:
             print("self.gene_mask_df", self.gene_mask_df)
-        table_df = wandb.Table(dataframe=self.gene_mask_df)
-        self.logger.experiment.log({"gene_mask_table": table_df})
+        if self.current_epoch % 50 == 0:
+            table_df = wandb.Table(dataframe=self.gene_mask_df)
+            self.logger.experiment.log({"gene_mask_table": table_df})
 
         # if want to include a priori genes (TODO: make flexible whether all genes or only a priori)
         if self.cfg.data.name in [
@@ -364,19 +367,20 @@ class NDSNet(pl.LightningModule):
             [label, val.item()] for (label, val) in zip(gene_list, topk_mask_mean)
         ]
 
-        table_apriori_maskratio = wandb.Table(
-            data=data_apriori, columns=["gene", "mask ratio"]
-        )
-        self.logger.experiment.log(
-            {
-                "mask ratio": wandb.plot.bar(
-                    table_apriori_maskratio,
-                    "gene",
-                    "mask ratio",
-                    title="a priori genes selection mask ratio",
-                )
-            }
-        )
+        if self.current_epoch % 50 == 0:
+            table_apriori_maskratio = wandb.Table(
+                data=data_apriori, columns=["gene", "mask ratio"]
+            )
+            self.logger.experiment.log(
+                {
+                    "mask ratio": wandb.plot.bar(
+                        table_apriori_maskratio,
+                        "gene",
+                        "mask ratio",
+                        title="a priori genes selection mask ratio",
+                    )
+                }
+            )
 
         # self.topk_mask = topk_mask_mean
 
@@ -522,6 +526,7 @@ class NDSNet(pl.LightningModule):
             resample_scores = self.cfg.model.add_gumbel_noise
         else:
             resample_scores = False
+
         sort = PL(
             log_scores,
             tau=temp,
@@ -540,11 +545,8 @@ class NDSNet(pl.LightningModule):
         )
         topk_sel = (filled_topk_vec @ permutation).squeeze(1)
 
-        # log["parameters/log_scores"] = log_scores.mean(dim=0) #TODO: why not logged properly (list instead of parameters log_scores.data)
-        # log["parameters/topk_sel"] = topk_sel.mean(dim=0)
         self.log("temperature", temp)
         self.log("k", topk)
-        # self.logger.log_metrics(log)
         return topk_sel
 
     def get_initializer(self, initializer_name):

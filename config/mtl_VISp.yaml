@@ -8,14 +8,16 @@ defaults:
 
 model:
   batch_size: 128
-  n_epochs: 250
+  n_epochs: 300
   n_epochs_warmup: 10
-  n_epochs_k_annealing: 200
+  k_annealing_function: "exp"
+  n_epochs_k_annealing: 50
   use_batchnorm: False
   use_dropout: False
   num_hidden_layers: 1
   hidden_dim: 128
-  hard_samples: False
+  optimizer: "adam"
+  hard_samples: True
   add_gumbel_noise: False
   n_mc: 1
   use_gene_embeddings: False
@@ -47,6 +49,7 @@ data:
 
   task_names: ["cell_types_25"] #, 'subclass', 'cluster']
   targets_log_transform: []
+  num_workers: 4
 
 log:
   wandb_entity: ""
