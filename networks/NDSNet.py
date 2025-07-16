@@ -4,7 +4,6 @@ import numpy as np
 import pandas as pd
 import torch
 import wandb
-from collections import Counter
 from torch import nn
 from torchmetrics.classification import BinaryAUROC, BinaryF1Score, BinaryAccuracy
 from torchmetrics.classification import (
@@ -324,12 +323,18 @@ class NDSNet(pl.LightningModule):
             gene_list = self.cfg.gene.gene_list_protein
             apriori_genes = self.cfg.gene.apriori_genes_protein
 
-        if self.gene_mask_df is None: # Initialise dataframe first time
-            self.gene_mask_df = pd.DataFrame(index=gene_list).reset_index().rename(columns={"index": "gene"})
+        if self.gene_mask_df is None:  # Initialise dataframe first time
+            self.gene_mask_df = (
+                pd.DataFrame(index=gene_list)
+                .reset_index()
+                .rename(columns={"index": "gene"})
+            )
             # print("initialisation", self.gene_mask_df)
-        
+
         # create new column at each epoch for gene_mask_df (to store gene selection mask at each validation epoch)
-        self.gene_mask_df[str(self.current_epoch)] = topk_mask_mean.detach().cpu().numpy()
+        self.gene_mask_df[str(self.current_epoch)] = (
+            topk_mask_mean.detach().cpu().numpy()
+        )
 
         # Log the current table to wandb (ovewrites at each epoch)
         if self.cfg.log.debug:
@@ -338,14 +343,17 @@ class NDSNet(pl.LightningModule):
         self.logger.experiment.log({"gene_mask_table": table_df})
 
         # if want to include a priori genes (TODO: make flexible whether all genes or only a priori)
-        if self.cfg.data.name in ["mma", "hcy"]: # if the genes are by default given as EnsemblIDs, show the gene name instead
+        if self.cfg.data.name in [
+            "mma",
+            "hcy",
+        ]:  # if the genes are by default given as EnsemblIDs, show the gene name instead
             data_apriori = [
                 [self.cfg.gene.gene_names[label], val]
                 # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
                 for (label, val) in zip(apriori_genes, topk_mask_mean)
             ]
-        else: # for datasets where the genes are labels with gene_id directly (TODO: always store the gene names/ensembl ids in correct fields)
-            data_apriori = [ 
+        else:  # for datasets where the genes are labels with gene_id directly (TODO: always store the gene names/ensembl ids in correct fields)
+            data_apriori = [
                 [label, val.item()]
                 # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
                 for (label, val) in zip(apriori_genes, topk_mask_mean)
@@ -353,17 +361,19 @@ class NDSNet(pl.LightningModule):
 
         # TODO: if want to include all genes
         data_all_input_genes = [
-            [label, val.item()]
-            for (label, val) in zip(
-                gene_list, topk_mask_mean
-            )
+            [label, val.item()] for (label, val) in zip(gene_list, topk_mask_mean)
         ]
 
-        table_apriori_maskratio = wandb.Table(data=data_apriori, columns=["gene", "mask ratio"])
+        table_apriori_maskratio = wandb.Table(
+            data=data_apriori, columns=["gene", "mask ratio"]
+        )
         self.logger.experiment.log(
             {
                 "mask ratio": wandb.plot.bar(
-                    table_apriori_maskratio, "gene", "mask ratio", title="a priori genes selection mask ratio"
+                    table_apriori_maskratio,
+                    "gene",
+                    "mask ratio",
+                    title="a priori genes selection mask ratio",
                 )
             }
         )
