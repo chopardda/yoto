@@ -593,7 +593,7 @@ def get_dataset_hcy(cfg):
 def load_data_hcy(
     h5mu_file="data/hcyomics/hcyomics_integrated_filtered_core.h5mu",
     layer_rna="TMM",
-    layer_protein="raw_counts",
+    layer_protein="runorder_corrected",
     label_names=[],
 ):
     """
@@ -623,8 +623,15 @@ def load_data_hcy(
     )
 
     # -- Protein levels
-    # No protein dataframe #TODO
-    prot_df = pd.DataFrame()
+    idxs_prot = list(mdata["protein"].obs.index)
+    # No protein dataframe 
+    prot_df = pd.DataFrame(
+        mdata["protein"].layers[layer_protein],
+        columns=mdata["protein"].var["ensembl_geneid"].values.tolist(),
+        index=idxs_prot,
+    )
+
+    prot_df = prot_df[prot_df.index.str.startswith('HCY')]
 
     # -- Labels TODO: add to config for more flexibility
     labels_mapping = {
