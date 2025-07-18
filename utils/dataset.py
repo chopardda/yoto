@@ -3,7 +3,7 @@ import os
 import mudata
 import h5py
 
-# import scanpy as sc
+import scanpy as sc
 import anndata as ad
 import pandas as pd
 import numpy as np
@@ -1225,11 +1225,10 @@ def load_VISp_data(
             # Keep only indices where the column value is in labels_to_keep
             indices_col = set(adata[adata.obs[col].isin(labels_to_keep)].obs.index)
             indices_to_keep &= indices_col  # intersection
+            # Re-map the labels to be continuous (0, 1, 2, ...)
+            adata.obs[col] = (adata.obs[col].astype("category").cat.codes)
 
     adata_filtered = adata[adata.obs.index.isin(indices_to_keep)].copy()
-    # adata_filtered.obs[target_var] = (
-    #     adata_filtered.obs[target_var].astype("category").cat.codes
-    # )  # re-map the labels to be contiguous (0, 1, 2, ...)
     adata = adata_filtered
     # Load the transcript data into a pandas dataframe
     rna_df = pd.DataFrame(adata.layers[layer_rna].toarray(), columns=adata.var_names)
