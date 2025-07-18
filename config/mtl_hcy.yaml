@@ -16,16 +16,16 @@ model:
   use_dropout: True
   num_hidden_layers: 4
   hard_samples: True
-  n_mc: 10
-  num_k: 15
-  task_hidden_layers: {"age_of_onset_in_days": 3,
-            "plasma_hcy_before": 3,
+  n_mc: 1
+  num_k: 10
+  task_hidden_layers: {"age_of_onset_in_days": 2,
+            "plasma_hcy_before": 2,
             "urine_mma_before": 2,
             "MTHFR_activity_no_FAD": 2,
             "CN_Cbl": 2,
             "Me_Cbl": 2,
             "Methionine_0": 2,
-            "PI_activity": 3}
+            "PI_activity": 2}
   task_output_dim:
     age_of_onset_in_days: 1
     plasma_hcy_before: 1
@@ -39,15 +39,17 @@ model:
 gene:
   from_file: True
   from_outrider: False
+  num_random_genes: 100
   # path_genes: ""
 
 
 data:
-  dir_data: "../multi-omics-project/data/"
+  dir_data: "data/hcyomics/"
   fn_data: "hcyomics_integrated_filtered_core.h5mu"
   
+  modality: "protein"               # modality of the data, only "rna" is supported for VISp
   layer_rna: "counts"             # which data layer to use for transcriptomic data
-  layer_protein: "raw_counts"     # which data layer to use for protein data
+  layer_protein: "runorder_corrected"     # which data layer to use for protein data
   X_transform: "log1p"            # transformation to apply to the transcriptomic data ["raw", "log1p", "minmax"]
   scale_data: True                # Whether to use StandardScaler on the features
 
@@ -78,4 +80,3 @@ log:
     wandb_entity: " "
     wandb_group: " "
     wandb_project_name: NDS
-    wandb_run_name: t2502_upd_1
