@@ -207,6 +207,8 @@ class HCYDataConfig(DataConfig):
             "CN_Cbl",
             "Me_Cbl",
             "Methionine_0",
+            "Serine_0",
+            "Met_Ser_ratio",
             "PI_activity",
         ]
     )
@@ -219,6 +221,8 @@ class HCYDataConfig(DataConfig):
             "CN_Cbl": "regression",
             "Me_Cbl": "regression",
             "Methionine_0": "regression",
+            "Serine_0": "regression",
+            "Met_Ser_ratio": "regression",
             "PI_activity": "regression",
         }
     )
