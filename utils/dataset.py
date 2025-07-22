@@ -375,8 +375,9 @@ def get_hgnc_names(file, apriori_genes):
         if "hcy" in file:
             for str_id in apriori_genes:
                 hgnc_str = mdata.var.loc[
-                    (mdata.var["ensembl_geneid"] == str_id)
-                    & (mdata.var["modality"] == "rna"),
+                    (mdata.var["ensembl_geneid"] == str_id), # &
+                    #   (mdata.var.index.str.startswith("ENSG")),
+                    # & (mdata.var["modality"] == "rna"),
                     "hgnc_symbol",
                 ].iloc[0]
                 geneid_names[str_id] = hgnc_str
@@ -396,7 +397,11 @@ def get_hgnc_names(file, apriori_genes):
                 gene_id.decode("utf-8"): gene_name.decode("utf-8")
                 for gene_id, gene_name in zip(gene_ids, gene_names)
             }
-            # print("============ geneid_names: ", geneid_names)
+    # print("============ geneid_names: ", geneid_names)
+    import math
+    count_nan = sum(1 for v in geneid_names.values() if v is None or (isinstance(v, float) and math.isnan(v)))
+    print("count_nan", count_nan)
+
     return geneid_names
 
 
@@ -671,6 +676,7 @@ def load_data_hcy(
         "CN_Cbl": {"modality": "enzymatic", "column": "CN-Cbl"},
         "Me_Cbl": {"modality": "enzymatic", "column": "Me-Cbl"},
         "Methionine_0": {"modality": "enzymatic", "column": "Methionine_0"},
+        "Serine_0": {"modality": "enzymatic", "column": "Serine_0"},
         "PI_activity": {"modality": "enzymatic", "column": "PropionateFixation_16h_0"},
     }
 
@@ -680,6 +686,26 @@ def load_data_hcy(
         if str_label in ["age_of_onset_in_days"]:
             labels_l = mdata[idxs_rna].obs["age_of_onset_in_days"].values
             valid_indices = mdata.obs.index.intersection(idxs_rna)
+        elif str_label == "Met_Ser_ratio":
+            mod_met, col_met = (
+                labels_mapping["Methionine_0"]["modality"],
+                labels_mapping["Methionine_0"]["column"],
+            )
+            col_idx_met = mdata[mod_met].var.index.get_loc(col_met)
+            valid_indices = mdata[mod_met].obs.index.intersection(idxs_rna)
+            methionine_vals = mdata[mod_met][valid_indices].X[:, col_idx_met]
+
+            mod_ser, col_ser  = (
+                labels_mapping["Serine_0"]["modality"],
+                labels_mapping["Serine_0"]["column"],
+            )
+            col_idx_ser = mdata[mod_ser].var.index.get_loc(col_ser)
+            serine_vals = mdata[mod_ser][valid_indices].X[:, col_idx_ser]
+
+            ratio_vals = np.true_divide(methionine_vals, serine_vals)
+            ratio_vals[~np.isfinite(ratio_vals)] = np.nan 
+
+            labels_l = ratio_vals
         else:
             mod, col = (
                 labels_mapping[str_label]["modality"],

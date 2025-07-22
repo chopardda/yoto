@@ -1,13 +1,13 @@
 from dataclasses import dataclass, field
 
 from omegaconf import MISSING
-from typing import Dict, List, Any
-from utils.dataset import (
-    get_dataset_MMA,
-    get_dataset_hcy,
-    get_dataset_COVID,
-    get_dataset_VISp,
-)
+from typing import Dict, List
+# from utils.dataset import (
+#     get_dataset_MMA,
+#     get_dataset_hcy,
+#     get_dataset_COVID,
+#     get_dataset_VISp,
+# )
 
 # -------------------------------------------------------------------------------
 # Logging configuration
@@ -189,7 +189,7 @@ class HCYDataConfig(DataConfig):
     fn_data: str = "hcyomics_integrated_filtered_core.h5mu"
     modality: str = "rna"
     layer_rna: str = "counts"
-    layer_protein: str = "raw_counts"
+    layer_protein: str = "runorder_corrected"
 
     num_features_transcripts: int = 14600
     num_features_proteins: int = 5919
@@ -207,6 +207,8 @@ class HCYDataConfig(DataConfig):
             "CN_Cbl",
             "Me_Cbl",
             "Methionine_0",
+            "Serine_0",
+            "Met_Ser_ratio",
             "PI_activity",
         ]
     )
@@ -219,6 +221,8 @@ class HCYDataConfig(DataConfig):
             "CN_Cbl": "regression",
             "Me_Cbl": "regression",
             "Methionine_0": "regression",
+            "Serine_0": "regression",
+            "Met_Ser_ratio": "regression",
             "PI_activity": "regression",
         }
     )

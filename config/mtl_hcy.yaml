@@ -3,7 +3,7 @@ defaults:
   - data: hcy
   - log: log
   - model: model
-  - gene: random # random, apriori, all, additional
+  - gene: all # random, apriori, all, additional
   - _self_
 
 model:
@@ -25,6 +25,8 @@ model:
             "CN_Cbl": 2,
             "Me_Cbl": 2,
             "Methionine_0": 2,
+            "Serine_0": 2,
+            "Met_Ser_ratio": 2,
             "PI_activity": 2}
   task_output_dim:
     age_of_onset_in_days: 1
@@ -34,12 +36,14 @@ model:
     CN_Cbl: 1
     Me_Cbl: 1
     Methionine_0: 1
+    Serine_0: 1
+    Met_Ser_ratio: 1
     PI_activity: 1
     
 gene:
   from_file: True
   from_outrider: False
-  num_random_genes: 100
+  # num_random_genes: 100
   # path_genes: ""
 
 
@@ -60,6 +64,8 @@ data:
             "CN_Cbl",
             "Me_Cbl",
             "Methionine_0",
+            "Serine_0",
+            "Met_Ser_ratio",
             "PI_activity"]
   task_types: {"age_of_onset_in_days": "regression",
             "plasma_hcy_before": "regression",
@@ -68,12 +74,16 @@ data:
             "CN_Cbl": "regression",
             "Me_Cbl": "regression",
             "Methionine_0": "regression",
+            "Serine_0": "regression",
+            "Met_Ser_ratio": "regression",
             "PI_activity": "regression"}
   targets_log_transform: ["age_of_onset_in_days",
                 "plasma_hcy_before",
                 "urine_mma_before",
                 "MTHFR_activity_no_FAD",
                 "Methionine_0",
+                "Serine_0",
+                "Met_Ser_ratio",
                 "PI_activity"]
   
 log: 
