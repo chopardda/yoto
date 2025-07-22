@@ -3,7 +3,7 @@ defaults:
   - data: hcy
   - log: log
   - model: model
-  - gene: random # random, apriori, all, additional
+  - gene: all # random, apriori, all, additional
   - _self_
 
 model:
@@ -39,7 +39,7 @@ model:
 gene:
   from_file: True
   from_outrider: False
-  num_random_genes: 100
+  # num_random_genes: 100
   # path_genes: ""
 
 

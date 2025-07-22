@@ -375,8 +375,9 @@ def get_hgnc_names(file, apriori_genes):
         if "hcy" in file:
             for str_id in apriori_genes:
                 hgnc_str = mdata.var.loc[
-                    (mdata.var["ensembl_geneid"] == str_id)
-                    & (mdata.var["modality"] == "rna"),
+                    (mdata.var["ensembl_geneid"] == str_id), # &
+                    #   (mdata.var.index.str.startswith("ENSG")),
+                    # & (mdata.var["modality"] == "rna"),
                     "hgnc_symbol",
                 ].iloc[0]
                 geneid_names[str_id] = hgnc_str
@@ -396,7 +397,11 @@ def get_hgnc_names(file, apriori_genes):
                 gene_id.decode("utf-8"): gene_name.decode("utf-8")
                 for gene_id, gene_name in zip(gene_ids, gene_names)
             }
-            # print("============ geneid_names: ", geneid_names)
+    # print("============ geneid_names: ", geneid_names)
+    import math
+    count_nan = sum(1 for v in geneid_names.values() if v is None or (isinstance(v, float) and math.isnan(v)))
+    print("count_nan", count_nan)
+    
     return geneid_names
 
 
