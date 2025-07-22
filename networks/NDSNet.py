@@ -6,9 +6,10 @@ import torch
 import wandb
 from collections import Counter
 from torch import nn
-from torchmetrics.classification import BinaryAUROC, BinaryF1Score, BinaryAccuracy
+from torchmetrics.classification import BinaryAUROC, BinaryF1Score, BinaryAccuracy, BinaryAveragePrecision
 from torchmetrics.classification import (
     MulticlassAUROC,
+    MulticlassAveragePrecision,
     MulticlassF1Score,
     MulticlassAccuracy,
 )
@@ -227,6 +228,11 @@ class NDSNet(pl.LightningModule):
                         average="macro",
                         thresholds=None,
                     )
+                    # -- AUPRC
+                    auprc_metric = MulticlassAveragePrecision(
+                        num_classes=self.cfg.model.task_output_dim[str_t], 
+                        average="macro"
+                    ).to(device)
                     # -- F1 score
                     f1_metric = MulticlassF1Score(
                         num_classes=self.cfg.model.task_output_dim[str_t],
@@ -236,8 +242,11 @@ class NDSNet(pl.LightningModule):
                     accuracy_metric = MulticlassAccuracy(
                         num_classes=self.cfg.model.task_output_dim[str_t]
                     ).to(device)
+
+                    auroc = auroc_metric(logits_mask_t, labels_mask_t)
+                    auprc = auprc_metric(logits_mask_t, labels_mask_t)
                 else:
-                    preds_class = (logits_mask_t > 0.5).long()
+                    preds_class = torch.argmax(logits_mask_t, dim=1)
                     print("task name", str_t)
                     print("labels_mask_t", labels_mask_t)
                     print(
@@ -246,19 +255,24 @@ class NDSNet(pl.LightningModule):
                         "labels_mask_t.any():",
                         labels_mask_t.any(),
                     )
-                    auroc_metric = BinaryAUROC(thresholds=None)
+                    auroc_metric = BinaryAUROC(thresholds=None).to(device)
+                    auprc_metric = BinaryAveragePrecision().to(device)
                     f1_metric = BinaryF1Score().to(device)
                     accuracy_metric = BinaryAccuracy().to(device)
+
+                    auroc = auroc_metric(logits_mask_t[:,1], labels_mask_t)
+                    auprc = auprc_metric(logits_mask_t[:, 1], labels_mask_t)
 
                 # TODO: check sigmoid
                 # preds_prob = torch.sigmoid(logits_mask_t)
                 # auroc = auroc_metric(logits_mask_t if self.cfg.model.task_output_dim[str_t] > 2 else preds_prob, labels_mask_t)
-                auroc = auroc_metric(logits_mask_t, labels_mask_t)
+
 
                 f1_score = f1_metric(preds_class, labels_mask_t)
                 acc = accuracy_metric(preds_class, labels_mask_t)
 
                 self.log(f"val/auroc_{str_t}", auroc)
+                self.log(f"val/auprc_{str_t}", auprc)
                 self.log(f"val/f1score_{str_t}", f1_score)
                 self.log(f"val/accuracy_{str_t}", acc)
 

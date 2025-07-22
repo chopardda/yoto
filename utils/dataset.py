@@ -675,6 +675,8 @@ def load_data_hcy(
         },
         "CN_Cbl": {"modality": "enzymatic", "column": "CN-Cbl"},
         "Me_Cbl": {"modality": "enzymatic", "column": "Me-Cbl"},
+        "Ado_Cbl": {"modality": "enzymatic", "column": "Ado-Cbl"},
+        "OH_Cbl": {"modality": "enzymatic", "column": "OH-Cbl"},
         "Methionine_0": {"modality": "enzymatic", "column": "Methionine_0"},
         "Serine_0": {"modality": "enzymatic", "column": "Serine_0"},
         "PI_activity": {"modality": "enzymatic", "column": "PropionateFixation_16h_0"},
@@ -683,8 +685,23 @@ def load_data_hcy(
     labels = pd.DataFrame(index=idxs_rna)
 
     for str_label in label_names:
-        if str_label in ["age_of_onset_in_days"]:
-            labels_l = mdata[idxs_rna].obs["age_of_onset_in_days"].values
+        if str_label in ["age_of_onset_in_days", "sample_group", "sample_subgroup"]:
+            labels_l = mdata[idxs_rna].obs[str_label].values
+            if str_label in ["sample_group", "sample_subgroup"]:
+               labels_l = labels_l.codes.astype(int)
+            valid_indices = mdata.obs.index.intersection(idxs_rna)
+        elif str_label == "affected_gene":
+            subgroup = mdata[idxs_rna].obs["sample_subgroup"].values
+
+            affected_gene_mapping = {
+                "undiagnosed_hcy": "undiagnosed",
+                "undiagnosed_hcy_mma": "undiagnosed",
+                "mmachc_dupa": "mmachc",
+                "mmachc_394c": "mmachc",
+                "mthfr": "mthfr"
+            }
+
+            labels_l = subgroup.map(affected_gene_mapping).astype("category").codes
             valid_indices = mdata.obs.index.intersection(idxs_rna)
         elif str_label == "Met_Ser_ratio":
             mod_met, col_met = (
@@ -812,7 +829,7 @@ class HCYData(Dataset):
         for str_t in self.label_names:
             if str_t in self.targets_log_transform:
                 labels[str_t] = (torch.tensor(self.labels[str_t].iloc[idx]) + 1).log()
-            elif str_t == "mut_category":
+            elif self.cfg.data.task_types[str_t].endswith("classification"):
                 labels[str_t] = torch.tensor(self.labels[str_t].iloc[idx]).long()
             else:
                 labels[str_t] = torch.tensor(self.labels[str_t].iloc[idx])
