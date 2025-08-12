@@ -8,7 +8,7 @@ defaults:
 
 model:
   batch_size: 8
-  lr: 1e-4
+  lr: 1e-5
   n_epochs: 500
   n_epochs_warmup: 250
   n_epochs_k_annealing: 200
@@ -18,16 +18,22 @@ model:
   hard_samples: True
   n_mc: 1
   num_k: 10
-  task_hidden_layers: {"age_of_onset_in_days": 2,
-            "plasma_hcy_before": 2,
-            "urine_mma_before": 2,
-            "MTHFR_activity_no_FAD": 2,
-            "CN_Cbl": 2,
-            "Me_Cbl": 2,
-            "Methionine_0": 2,
-            "Serine_0": 2,
-            "Met_Ser_ratio": 2,
-            "PI_activity": 2}
+  task_hidden_layers: {"age_of_onset_in_days": 1,
+            "plasma_hcy_before": 1,
+            "urine_mma_before": 1,
+            "MTHFR_activity_no_FAD": 1,
+            "CN_Cbl": 1,
+            "Me_Cbl": 1,
+            "Ado_Cbl": 1,
+            "OH_Cbl": 1,
+            "Methionine_0": 1,
+            "Serine_0": 1,
+            "Met_Ser_ratio": 1,
+            "PI_activity": 1,
+            "sample_group": 1,
+            "sample_subgroup": 1,
+            "affected_gene": 1
+            }
   task_output_dim:
     age_of_onset_in_days: 1
     plasma_hcy_before: 1
@@ -35,10 +41,15 @@ model:
     MTHFR_activity_no_FAD: 1
     CN_Cbl: 1
     Me_Cbl: 1
+    Ado_Cbl: 1
+    OH_Cbl: 1    
     Methionine_0: 1
     Serine_0: 1
     Met_Ser_ratio: 1
     PI_activity: 1
+    sample_group: 2
+    sample_subgroup: 5
+    affected_gene: 3
     
 gene:
   from_file: True
@@ -63,20 +74,30 @@ data:
             "MTHFR_activity_no_FAD",
             "CN_Cbl",
             "Me_Cbl",
+            "Ado_Cbl",
+            "OH_Cbl",
             "Methionine_0",
             "Serine_0",
             "Met_Ser_ratio",
-            "PI_activity"]
+            "PI_activity",
+            "sample_group",
+            "sample_subgroup",
+            "affected_gene"]
   task_types: {"age_of_onset_in_days": "regression",
             "plasma_hcy_before": "regression",
             "urine_mma_before": "regression",
             "MTHFR_activity_no_FAD": "regression",
             "CN_Cbl": "regression",
             "Me_Cbl": "regression",
+            "Ado_Cbl": "regression",
+            "OH_Cbl": "regression",
             "Methionine_0": "regression",
             "Serine_0": "regression",
             "Met_Ser_ratio": "regression",
-            "PI_activity": "regression"}
+            "PI_activity": "regression",
+            "sample_group": "binary_classification",
+            "sample_subgroup": "mc_classification",
+            "affected_gene": "mc_classification"}
   targets_log_transform: ["age_of_onset_in_days",
                 "plasma_hcy_before",
                 "urine_mma_before",

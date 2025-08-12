@@ -206,10 +206,15 @@ class HCYDataConfig(DataConfig):
             "MTHFR_activity_no_FAD",
             "CN_Cbl",
             "Me_Cbl",
+            "Ado_Cbl",
+            "OH_Cbl",
             "Methionine_0",
             "Serine_0",
             "Met_Ser_ratio",
             "PI_activity",
+            "sample_group",
+            "sample_subgroup",
+            "affected_gene"
         ]
     )
     task_types: Dict[str, str] = field(
@@ -220,10 +225,15 @@ class HCYDataConfig(DataConfig):
             "MTHFR_activity_no_FAD": "regression",
             "CN_Cbl": "regression",
             "Me_Cbl": "regression",
+            "Ado_Cbl": "regression",
+            "OH_Cbl": "regression",
             "Methionine_0": "regression",
             "Serine_0": "regression",
             "Met_Ser_ratio": "regression",
             "PI_activity": "regression",
+            "sample_group": "binary_classification",
+            "sample_subgroup": "mc_classification",
+            "affected_gene": "mc_classification"
         }
     )
 
