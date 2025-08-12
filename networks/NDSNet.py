@@ -290,6 +290,7 @@ class NDSNet(pl.LightningModule):
                 pearson = PearsonCorrCoef().to(device)
 
                 # Computer metrics
+                print("task", str_t)
                 r2_t = r2score(logits_mask_t, labels_mask_t)
                 mse_t = mse(logits_mask_t, labels_mask_t)
                 mae_t = mae(logits_mask_t, labels_mask_t)
@@ -334,9 +335,11 @@ class NDSNet(pl.LightningModule):
         if self.cfg.data.modality == "rna":
             gene_list = self.cfg.gene.gene_list_transcript
             apriori_genes = self.cfg.gene.apriori_genes_transcript
+            gene_names_mapping = self.cfg.gene.gene_names_transcript
         elif self.cfg.data.modality == "protein":
             gene_list = self.cfg.gene.gene_list_protein
             apriori_genes = self.cfg.gene.apriori_genes_protein
+            gene_names_mapping = self.cfg.gene.gene_names_protein
 
         if self.gene_mask_df is None: # Initialise dataframe first time
             self.gene_mask_df = pd.DataFrame(index=gene_list).reset_index().rename(columns={"index": "gene"})
@@ -355,7 +358,7 @@ class NDSNet(pl.LightningModule):
         # if want to include a priori genes (TODO: make flexible whether all genes or only a priori)
         if self.cfg.data.name in ["mma", "hcy"]: # if the genes are by default given as EnsemblIDs, show the gene name instead
             data_apriori = [
-                [self.cfg.gene.gene_names[label], val]
+                [gene_names_mapping[label], val]
                 # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
                 for (label, val) in zip(apriori_genes, topk_mask_mean)
             ]

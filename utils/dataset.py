@@ -194,6 +194,10 @@ def get_dataset_MMA(cfg):
         len(cfg.gene.gene_list_protein),
     )
 
+    print("=======before shuffling=========")
+    print("transcript shape", transcript_df.shape)
+    print("protein shape", protein_df.shape)
+
     # shuffle data
     transcript_df, protein_df, labels = shuffle_data(
         transcript_df, 
@@ -201,6 +205,10 @@ def get_dataset_MMA(cfg):
         seed=cfg.seed,
         df_proteins=protein_df
     )
+
+    print("=======after shuffling=========")
+    print("transcript shape", transcript_df.shape)
+    print("protein shape", protein_df.shape)
 
     # gene names
     geneid_names_transcript = get_hgnc_names(path_data, cfg.gene.gene_list_transcript)
@@ -343,21 +351,22 @@ def load_matching_rna_and_protein_data(
                 .flatten()
             )
         elif str_label == "mut_category":
-            labels_l = mdata[mdata_protcod["rna"].obs.index].obs[str_label].values
+            labels_l = mdata[idxs_rna].obs[str_label].values
             labels_l = np.nan_to_num(labels_l, nan=2)
             # labels_l = labels_l.astype(int)
         elif str_label == "OHCblPlus":
-            labels_l = mdata[mdata_protcod["rna"].obs.index].obs[str_label].values
+            labels_l = mdata[idxs_rna].obs[str_label].values
         elif str_label == "OHCblPlus_clf":
             median = np.median(
-                mdata[mdata_protcod["rna"].obs.index].obs["OHCblPlus"].dropna().values
+                mdata[idxs_rna].obs["OHCblPlus"].dropna().values
             )
             labels_l = (
-                mdata[mdata_protcod["rna"].obs.index].obs["OHCblPlus"].values > median
+                mdata[idxs_rna].obs["OHCblPlus"].values > median
             )
         else:
-            labels_l = mdata[mdata_protcod["rna"].obs.index].obs[str_label].values
+            labels_l = mdata[idxs_rna].obs[str_label].values
         labels[str_label] = labels_l
+        labels.index = idxs_rna
     return rna_selected_dataframe, protein_selected_dataframe, labels
 
 
@@ -566,6 +575,9 @@ def get_dataset_hcy(cfg):
     cfg.gene.gene_list_protein = check_genes(protein_df, cfg.gene.gene_list_protein)
     print("Number of additional/apriori/random genes in protein_df: ", len(cfg.gene.gene_list_protein))
 
+    print("transcript_df shape", transcript_df.shape)
+    print("protein_df shape", protein_df.shape)
+
     # shuffle data
     transcript_df, protein_df, labels = shuffle_data(
         transcript_df,
@@ -573,6 +585,9 @@ def get_dataset_hcy(cfg):
         seed=cfg.seed,
         df_proteins=protein_df 
     )
+
+    print("transcript_df shape", transcript_df.shape)
+    print("protein_df shape", protein_df.shape)
 
     # gene names
     geneid_names_transcript = get_hgnc_names(path_data, cfg.gene.gene_list_transcript)
