@@ -32,15 +32,14 @@ gene:
   from_file: False
   # path_genes: "data/gene_list.txt"
   from_outrider: False
-  # num_random_genes: 100
+  # num_random_genes: 256
 
 data:
   dir_data: "VISp_filtered_cells_extended_obs.h5ad" # used if load_df = False
   fn_data: "VISp_filtered_cells_extended_obs.h5ad" # used if load_df = False
-  load_df: True # if true --> load saved preprocessed df instead, NOT the one specified in fn_data
-  preprocess_data_folder: "/usr/scratch/projects/nds/data/NDS_multiomics" # where prepocessed and saved df is
+  load_df: False # if true --> load saved preprocessed df instead, NOT the one specified in fn_data
   preprocess_data_file: "mtl_visp_data.h5ad" # preprocessed df file
-  save_df: False # if true --> save the df to preprocess_data_file
+  save_df: True # if true --> save the df to preprocess_data_file
 
   modality: "rna" # modality of the data, only "rna" is supported for VISp
   layer_rna: "bin"

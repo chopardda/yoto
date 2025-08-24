@@ -940,7 +940,7 @@ def get_dataset_COVID(cfg):
         train_loader,
         test_loader,
         train_dst,
-        cfg.gene.gene_list_transcript,
+        {},
         None,
     )  # No protein data for COVID
 
@@ -1230,8 +1230,8 @@ def get_dataset_VISp(cfg):
         train_loader,
         test_loader,
         train_dst,
-        cfg.gene.gene_list_transcript,
-        None,
+        {}, #TODO: make optional in config
+        {},
     )  # only one modality
 
 
@@ -1328,19 +1328,26 @@ def load_VISp_data(
     adata_filtered = adata[adata.obs.index.isin(indices_to_keep)].copy()
     adata = adata_filtered
     # Load the transcript data into a pandas dataframe
-    rna_df = pd.DataFrame(adata.layers[layer_rna].toarray(), columns=adata.var_names)
+    rna_df = pd.DataFrame(
+        adata.layers[layer_rna].toarray(), 
+        index=adata.obs_names,
+        columns=adata.var_names
+    )
 
     print("VISp rna_df shape", rna_df.shape)
-    rna_df.index = adata.obs.index
     rna_df.index.name = None
     rna_df.columns.name = None
+
     # Load the labels into a pandas dataframe
-    labels = pd.DataFrame()
+    labels = pd.DataFrame(index=adata.obs_names)
     mappings = {}
     for label in adata.obs.columns:
         cat = pd.Categorical(adata_filtered.obs[label])
         mappings[label] = {code: categ for code, categ in enumerate(cat.categories)}
         labels[label] = cat.codes
+    
+    assert rna_df.index.equals(labels.index)
+
     return rna_df, labels, mappings
 
 
