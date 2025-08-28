@@ -65,9 +65,10 @@ def run_main(cfg: NDSConfig):
     print("=====================")
     print("=====================")
 
-    train_loader, test_loader, train_dst, gene_list_transcript, gene_list_protein = (
+    train_loader, test_loader, train_dst, gene_names_transcript, gene_name_protein = (
         dataset.get_dataset(cfg)
     )
+    cfg.gene.gene_names_transcript, cfg.gene.gene_names_protein = gene_names_transcript, gene_name_protein
     print("Dataset loaded in run_main")
 
     # Set the actual number of features based on the dataset

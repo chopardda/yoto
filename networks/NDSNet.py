@@ -4,11 +4,11 @@ import numpy as np
 import pandas as pd
 import torch
 import wandb
-from collections import Counter
 from torch import nn
-from torchmetrics.classification import BinaryAUROC, BinaryF1Score, BinaryAccuracy
+from torchmetrics.classification import BinaryAUROC, BinaryF1Score, BinaryAccuracy, BinaryAveragePrecision
 from torchmetrics.classification import (
     MulticlassAUROC,
+    MulticlassAveragePrecision,
     MulticlassF1Score,
     MulticlassAccuracy,
 )
@@ -37,6 +37,10 @@ class NDSNet(pl.LightningModule):
             self.num_features = cfg.data.num_features_transcripts
         elif cfg.data.modality == "protein":
             self.num_features = cfg.data.num_features_proteins
+        elif cfg.data.modality == "rna_protein":
+            self.num_features = (
+                cfg.data.num_features_transcripts + cfg.data.num_features_proteins
+            )
 
         self.log_score = nn.Parameter(
             torch.zeros(
@@ -136,9 +140,7 @@ class NDSNet(pl.LightningModule):
         elif self.cfg.data.modality == "protein":
             _, data, labels = batch
 
-        logits_out, _ = self(
-            data, self.cfg.model.hard_samples
-        )
+        logits_out, _ = self(data, self.cfg.model.hard_samples)
         losses = self.compute_loss("train", logits_out, labels)
         loss = losses.mean()
         self.log("train/loss", loss)
@@ -227,6 +229,11 @@ class NDSNet(pl.LightningModule):
                         average="macro",
                         thresholds=None,
                     )
+                    # -- AUPRC
+                    auprc_metric = MulticlassAveragePrecision(
+                        num_classes=self.cfg.model.task_output_dim[str_t], 
+                        average="macro"
+                    ).to(device)
                     # -- F1 score
                     f1_metric = MulticlassF1Score(
                         num_classes=self.cfg.model.task_output_dim[str_t],
@@ -236,8 +243,11 @@ class NDSNet(pl.LightningModule):
                     accuracy_metric = MulticlassAccuracy(
                         num_classes=self.cfg.model.task_output_dim[str_t]
                     ).to(device)
+
+                    auroc = auroc_metric(logits_mask_t, labels_mask_t)
+                    auprc = auprc_metric(logits_mask_t, labels_mask_t)
                 else:
-                    preds_class = (logits_mask_t > 0.5).long()
+                    preds_class = torch.argmax(logits_mask_t, dim=1)
                     print("task name", str_t)
                     print("labels_mask_t", labels_mask_t)
                     print(
@@ -246,19 +256,24 @@ class NDSNet(pl.LightningModule):
                         "labels_mask_t.any():",
                         labels_mask_t.any(),
                     )
-                    auroc_metric = BinaryAUROC(thresholds=None)
+                    auroc_metric = BinaryAUROC(thresholds=None).to(device)
+                    auprc_metric = BinaryAveragePrecision().to(device)
                     f1_metric = BinaryF1Score().to(device)
                     accuracy_metric = BinaryAccuracy().to(device)
+
+                    auroc = auroc_metric(logits_mask_t[:,1], labels_mask_t)
+                    auprc = auprc_metric(logits_mask_t[:, 1], labels_mask_t)
 
                 # TODO: check sigmoid
                 # preds_prob = torch.sigmoid(logits_mask_t)
                 # auroc = auroc_metric(logits_mask_t if self.cfg.model.task_output_dim[str_t] > 2 else preds_prob, labels_mask_t)
-                auroc = auroc_metric(logits_mask_t, labels_mask_t)
+
 
                 f1_score = f1_metric(preds_class, labels_mask_t)
                 acc = accuracy_metric(preds_class, labels_mask_t)
 
                 self.log(f"val/auroc_{str_t}", auroc)
+                self.log(f"val/auprc_{str_t}", auprc)
                 self.log(f"val/f1score_{str_t}", f1_score)
                 self.log(f"val/accuracy_{str_t}", acc)
 
@@ -276,6 +291,7 @@ class NDSNet(pl.LightningModule):
                 pearson = PearsonCorrCoef().to(device)
 
                 # Computer metrics
+                print("task", str_t)
                 r2_t = r2score(logits_mask_t, labels_mask_t)
                 mse_t = mse(logits_mask_t, labels_mask_t)
                 mae_t = mae(logits_mask_t, labels_mask_t)
@@ -320,16 +336,24 @@ class NDSNet(pl.LightningModule):
         if self.cfg.data.modality == "rna":
             gene_list = self.cfg.gene.gene_list_transcript
             apriori_genes = self.cfg.gene.apriori_genes_transcript
+            gene_names_mapping = self.cfg.gene.gene_names_transcript
         elif self.cfg.data.modality == "protein":
             gene_list = self.cfg.gene.gene_list_protein
             apriori_genes = self.cfg.gene.apriori_genes_protein
+            gene_names_mapping = self.cfg.gene.gene_names_protein
 
-        if self.gene_mask_df is None: # Initialise dataframe first time
-            self.gene_mask_df = pd.DataFrame(index=gene_list).reset_index().rename(columns={"index": "gene"})
+        if self.gene_mask_df is None:  # Initialise dataframe first time
+            self.gene_mask_df = (
+                pd.DataFrame(index=gene_list)
+                .reset_index()
+                .rename(columns={"index": "gene"})
+            )
             # print("initialisation", self.gene_mask_df)
-        
+
         # create new column at each epoch for gene_mask_df (to store gene selection mask at each validation epoch)
-        self.gene_mask_df[str(self.current_epoch)] = topk_mask_mean.detach().cpu().numpy()
+        self.gene_mask_df[str(self.current_epoch)] = (
+            topk_mask_mean.detach().cpu().numpy()
+        )
 
         # Log the current table to wandb (ovewrites at each epoch)
         if self.cfg.log.debug:
@@ -339,14 +363,17 @@ class NDSNet(pl.LightningModule):
             self.logger.experiment.log({"gene_mask_table": table_df})
 
         # if want to include a priori genes (TODO: make flexible whether all genes or only a priori)
-        if self.cfg.data.name in ["mma", "hcy"]: # if the genes are by default given as EnsemblIDs, show the gene name instead
+        if self.cfg.data.name in [
+            "mma",
+            "hcy",
+        ]:  # if the genes are by default given as EnsemblIDs, show the gene name instead
             data_apriori = [
-                [self.cfg.gene.gene_names[label], val]
+                [gene_names_mapping[label], val]
                 # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
                 for (label, val) in zip(apriori_genes, topk_mask_mean)
             ]
-        else: # for datasets where the genes are labels with gene_id directly (TODO: always store the gene names/ensembl ids in correct fields)
-            data_apriori = [ 
+        else:  # for datasets where the genes are labels with gene_id directly (TODO: always store the gene names/ensembl ids in correct fields)
+            data_apriori = [
                 [label, val.item()]
                 # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
                 for (label, val) in zip(apriori_genes, topk_mask_mean)
@@ -354,18 +381,20 @@ class NDSNet(pl.LightningModule):
 
         # TODO: if want to include all genes
         data_all_input_genes = [
-            [label, val.item()]
-            for (label, val) in zip(
-                gene_list, topk_mask_mean
-            )
+            [label, val.item()] for (label, val) in zip(gene_list, topk_mask_mean)
         ]
 
         if self.current_epoch % 50 == 0:
-            table_apriori_maskratio = wandb.Table(data=data_apriori, columns=["gene", "mask ratio"])
+            table_apriori_maskratio = wandb.Table(
+                data=data_apriori, columns=["gene", "mask ratio"]
+            )
             self.logger.experiment.log(
                 {
                     "mask ratio": wandb.plot.bar(
-                        table_apriori_maskratio, "gene", "mask ratio", title="a priori genes selection mask ratio"
+                        table_apriori_maskratio,
+                        "gene",
+                        "mask ratio",
+                        title="a priori genes selection mask ratio",
                     )
                 }
             )
@@ -514,6 +543,7 @@ class NDSNet(pl.LightningModule):
             resample_scores = self.cfg.model.add_gumbel_noise
         else:
             resample_scores = False
+
         sort = PL(
             log_scores,
             tau=temp,
@@ -532,11 +562,8 @@ class NDSNet(pl.LightningModule):
         )
         topk_sel = (filled_topk_vec @ permutation).squeeze(1)
 
-        # log["parameters/log_scores"] = log_scores.mean(dim=0) #TODO: why not logged properly (list instead of parameters log_scores.data)
-        # log["parameters/topk_sel"] = topk_sel.mean(dim=0)
         self.log("temperature", temp)
         self.log("k", topk)
-        # self.logger.log_metrics(log)
         return topk_sel
 
     def get_initializer(self, initializer_name):

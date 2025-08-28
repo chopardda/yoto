@@ -3,11 +3,11 @@ defaults:
   - data: mma
   - log: log
   - model: model
-  - gene: apriori # random, apriori, all, additional
+  - gene: random # random, apriori, all, additional
   - _self_
 
 model:
-  batch_size: 2
+  batch_size: 8
   lr: 1e-3
   n_epochs: 500
   n_epochs_warmup: 250
@@ -25,13 +25,14 @@ model:
 gene:
   from_file: False
   from_outrider: False
+  num_random_genes: 100
   # path_genes: "data/gene_list.txt"
 
 data:
   dir_data: "../multi-omics-project/data/"
   fn_data: "integrated_filtered_wo_genomics_only_samples.h5mu"
 
-  "modality": "rna"               # modality of the data, can be "rna", "protein", or "both" (not implemented yet)
+  modality: "protein"               # modality of the data, can be "rna", "protein", or "both" (not implemented yet)
   layer_rna: "counts"             # which data layer to use for transcriptomic data
   layer_protein: "raw_counts"     # which data layer to use for protein data
   X_transform: "log1p"            # transformation to apply to the transcriptomic data ["raw", "log1p", "minmax"]
@@ -39,16 +40,16 @@ data:
 
   # task_names: ["case", "failure_to_thrive", "onset_age", "OHCblPlus", "mmut"]
   # task_names: ["case", "mut_category", "OHCblPlus", "mmut", "AdoCblPlus", "AdoCblMinus", "mma_group"]
-  task_names: ["case", "mut_category", "OHCblPlus", "mmut"]
-  task_types: {"case": "classification", 
-              "failure_to_thrive": "classification", 
+  task_names: ["case", "mut_category", "OHCblPlus"]
+  task_types: {"case": "mc_classification", 
+              "failure_to_thrive": "binary_classification", 
               "onset_age": "regression", 
               "OHCblPlus": "regression", 
-              "mmut": "regression", 
-              "mut_category": "classification", 
+              # "mmut": "regression", 
+              "mut_category": "mc_classification", 
               "AdoCblPlus": "regression", 
               "AdoCblMinus": "regression", 
-              "mma_group": "classification"}
+              "mma_group": "mc_classification"}
               
   targets_log_transform: ["mmut", "OHCblPlus"]
 

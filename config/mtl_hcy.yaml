@@ -3,12 +3,12 @@ defaults:
   - data: hcy
   - log: log
   - model: model
-  - gene: random # random, apriori, all, additional
+  - gene: all # random, apriori, all, additional
   - _self_
 
 model:
   batch_size: 8
-  lr: 1e-4
+  lr: 1e-5
   n_epochs: 500
   n_epochs_warmup: 250
   n_epochs_k_annealing: 200
@@ -16,16 +16,24 @@ model:
   use_dropout: True
   num_hidden_layers: 4
   hard_samples: True
-  n_mc: 10
-  num_k: 15
-  task_hidden_layers: {"age_of_onset_in_days": 3,
-            "plasma_hcy_before": 3,
-            "urine_mma_before": 2,
-            "MTHFR_activity_no_FAD": 2,
-            "CN_Cbl": 2,
-            "Me_Cbl": 2,
-            "Methionine_0": 2,
-            "PI_activity": 3}
+  n_mc: 1
+  num_k: 10
+  task_hidden_layers: {"age_of_onset_in_days": 1,
+            "plasma_hcy_before": 1,
+            "urine_mma_before": 1,
+            "MTHFR_activity_no_FAD": 1,
+            "CN_Cbl": 1,
+            "Me_Cbl": 1,
+            "Ado_Cbl": 1,
+            "OH_Cbl": 1,
+            "Methionine_0": 1,
+            "Serine_0": 1,
+            "Met_Ser_ratio": 1,
+            "PI_activity": 1,
+            "sample_group": 1,
+            "sample_subgroup": 1,
+            "affected_gene": 1
+            }
   task_output_dim:
     age_of_onset_in_days: 1
     plasma_hcy_before: 1
@@ -33,21 +41,30 @@ model:
     MTHFR_activity_no_FAD: 1
     CN_Cbl: 1
     Me_Cbl: 1
+    Ado_Cbl: 1
+    OH_Cbl: 1    
     Methionine_0: 1
+    Serine_0: 1
+    Met_Ser_ratio: 1
     PI_activity: 1
+    sample_group: 2
+    sample_subgroup: 5
+    affected_gene: 3
     
 gene:
   from_file: True
   from_outrider: False
+  # num_random_genes: 100
   # path_genes: ""
 
 
 data:
-  dir_data: "../multi-omics-project/data/"
+  dir_data: "data/hcyomics/"
   fn_data: "hcyomics_integrated_filtered_core.h5mu"
   
+  modality: "protein"               # modality of the data, only "rna" is supported for VISp
   layer_rna: "counts"             # which data layer to use for transcriptomic data
-  layer_protein: "raw_counts"     # which data layer to use for protein data
+  layer_protein: "runorder_corrected"     # which data layer to use for protein data
   X_transform: "log1p"            # transformation to apply to the transcriptomic data ["raw", "log1p", "minmax"]
   scale_data: True                # Whether to use StandardScaler on the features
 
@@ -57,25 +74,40 @@ data:
             "MTHFR_activity_no_FAD",
             "CN_Cbl",
             "Me_Cbl",
+            "Ado_Cbl",
+            "OH_Cbl",
             "Methionine_0",
-            "PI_activity"]
+            "Serine_0",
+            "Met_Ser_ratio",
+            "PI_activity",
+            "sample_group",
+            "sample_subgroup",
+            "affected_gene"]
   task_types: {"age_of_onset_in_days": "regression",
             "plasma_hcy_before": "regression",
             "urine_mma_before": "regression",
             "MTHFR_activity_no_FAD": "regression",
             "CN_Cbl": "regression",
             "Me_Cbl": "regression",
+            "Ado_Cbl": "regression",
+            "OH_Cbl": "regression",
             "Methionine_0": "regression",
-            "PI_activity": "regression"}
+            "Serine_0": "regression",
+            "Met_Ser_ratio": "regression",
+            "PI_activity": "regression",
+            "sample_group": "binary_classification",
+            "sample_subgroup": "mc_classification",
+            "affected_gene": "mc_classification"}
   targets_log_transform: ["age_of_onset_in_days",
                 "plasma_hcy_before",
                 "urine_mma_before",
                 "MTHFR_activity_no_FAD",
                 "Methionine_0",
+                "Serine_0",
+                "Met_Ser_ratio",
                 "PI_activity"]
   
 log: 
     wandb_entity: " "
     wandb_group: " "
     wandb_project_name: NDS
-    wandb_run_name: t2502_upd_1

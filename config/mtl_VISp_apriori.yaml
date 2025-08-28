@@ -3,7 +3,7 @@ defaults:
   - data: VISp
   - log: log
   - model: model
-  - gene: all
+  - gene: apriori
   - _self_
 
 model:
@@ -24,8 +24,8 @@ model:
   use_only_sel_genes: False
   init_temp: 10.0
   final_temp: 0.01
-  num_k: 16
-  task_hidden_layers: {"cell_types_25": 1} # {"cluster": 3, "cell_types_25": 3, "subclass": 3, "class": 2}
+  num_k: 71
+  task_hidden_layers: {"cell_types_25": 0} # {"cluster": 3, "cell_types_25": 3, "subclass": 3, "class": 2}
   task_output_dim: {"cell_types_25": 25} # {"cluster": 100, "cell_types_25": 25, "subclass": 14, "class":2}                                                           # used for Covid and VISp
   
 gene:

@@ -3,7 +3,7 @@ import os
 import mudata
 import h5py
 
-# import scanpy as sc
+import scanpy as sc
 import anndata as ad
 import pandas as pd
 import numpy as np
@@ -66,13 +66,27 @@ def read_gene_list_from_file(fn):
 
 
 def shuffle_data(df_transcripts, labels, seed=42, df_proteins=None):
-    permutation = np.random.RandomState(seed=seed).permutation(len(labels))
+    # Align all datasets on common indices
+    if df_proteins is not None and not df_proteins.empty:
+        common_idx = df_transcripts.index.intersection(df_proteins.index).intersection(labels.index)
+        df_transcripts = df_transcripts.loc[common_idx]
+        df_proteins = df_proteins.loc[common_idx]
+        labels = labels.loc[common_idx]
+    else:
+        common_idx = df_transcripts.index.intersection(labels.index)
+        df_transcripts = df_transcripts.loc[common_idx]
+        labels = labels.loc[common_idx]
+
+    permutation = np.random.RandomState(seed=seed).permutation(len(common_idx))
     np.save("permutation.npy", permutation)
+
     df_transcripts = df_transcripts.iloc[permutation]
     labels = labels.iloc[permutation]
+
     if (df_proteins is not None) and (not df_proteins.empty):
         df_proteins = df_proteins.iloc[permutation]
         return df_transcripts, df_proteins, labels
+    
     return df_transcripts, labels
 
 
@@ -180,8 +194,21 @@ def get_dataset_MMA(cfg):
         len(cfg.gene.gene_list_protein),
     )
 
+    print("=======before shuffling=========")
+    print("transcript shape", transcript_df.shape)
+    print("protein shape", protein_df.shape)
+
     # shuffle data
-    transcript_df, labels = shuffle_data(transcript_df, labels, seed=cfg.seed)
+    transcript_df, protein_df, labels = shuffle_data(
+        transcript_df, 
+        labels, 
+        seed=cfg.seed,
+        df_proteins=protein_df
+    )
+
+    print("=======after shuffling=========")
+    print("transcript shape", transcript_df.shape)
+    print("protein shape", protein_df.shape)
 
     # gene names
     geneid_names_transcript = get_hgnc_names(path_data, cfg.gene.gene_list_transcript)
@@ -324,21 +351,22 @@ def load_matching_rna_and_protein_data(
                 .flatten()
             )
         elif str_label == "mut_category":
-            labels_l = mdata[mdata_protcod["rna"].obs.index].obs[str_label].values
+            labels_l = mdata[idxs_rna].obs[str_label].values
             labels_l = np.nan_to_num(labels_l, nan=2)
             # labels_l = labels_l.astype(int)
         elif str_label == "OHCblPlus":
-            labels_l = mdata[mdata_protcod["rna"].obs.index].obs[str_label].values
+            labels_l = mdata[idxs_rna].obs[str_label].values
         elif str_label == "OHCblPlus_clf":
             median = np.median(
-                mdata[mdata_protcod["rna"].obs.index].obs["OHCblPlus"].dropna().values
+                mdata[idxs_rna].obs["OHCblPlus"].dropna().values
             )
             labels_l = (
-                mdata[mdata_protcod["rna"].obs.index].obs["OHCblPlus"].values > median
+                mdata[idxs_rna].obs["OHCblPlus"].values > median
             )
         else:
-            labels_l = mdata[mdata_protcod["rna"].obs.index].obs[str_label].values
+            labels_l = mdata[idxs_rna].obs[str_label].values
         labels[str_label] = labels_l
+        labels.index = idxs_rna
     return rna_selected_dataframe, protein_selected_dataframe, labels
 
 
@@ -356,8 +384,9 @@ def get_hgnc_names(file, apriori_genes):
         if "hcy" in file:
             for str_id in apriori_genes:
                 hgnc_str = mdata.var.loc[
-                    (mdata.var["ensembl_geneid"] == str_id)
-                    & (mdata.var["modality"] == "rna"),
+                    (mdata.var["ensembl_geneid"] == str_id), # &
+                    #   (mdata.var.index.str.startswith("ENSG")),
+                    # & (mdata.var["modality"] == "rna"),
                     "hgnc_symbol",
                 ].iloc[0]
                 geneid_names[str_id] = hgnc_str
@@ -377,7 +406,11 @@ def get_hgnc_names(file, apriori_genes):
                 gene_id.decode("utf-8"): gene_name.decode("utf-8")
                 for gene_id, gene_name in zip(gene_ids, gene_names)
             }
-            # print("============ geneid_names: ", geneid_names)
+    # print("============ geneid_names: ", geneid_names)
+    import math
+    count_nan = sum(1 for v in geneid_names.values() if v is None or (isinstance(v, float) and math.isnan(v)))
+    print("count_nan", count_nan)
+
     return geneid_names
 
 
@@ -422,7 +455,7 @@ class NDSData(Dataset):
         self.feature_names_transcripts = list(transcript_df.columns)
         self.feature_names_proteins = list(protein_df.columns)
         self.num_samples, self.num_features_transcripts = self.X_transcript.shape
-        self.num_features_proteins = self.X_protein.shape[1]
+        self.num_samples_prot, self.num_features_proteins = self.X_protein.shape
 
         # split and scale data
         if train:
@@ -502,15 +535,15 @@ def get_dataset_hcy(cfg):
     # get gene lists for transcriptomics and proteomics
     if cfg.gene.name == "apriori":
         cfg.gene.gene_list_transcript = cfg.gene.apriori_genes_transcript
-        # cfg.gene.gene_list_protein = cfg.gene.apriori_genes_protein
+        cfg.gene.gene_list_protein = cfg.gene.apriori_genes_protein
     elif cfg.gene.name == "additional":
         gene_list = get_genes(cfg)
         cfg.gene.gene_list_transcript = list(
             set(gene_list + list(cfg.gene.apriori_genes_transcript))
         )
-        # cfg.gene.gene_list_protein = list(
-        #     set(gene_list + list(cfg.gene.apriori_genes_protein))
-        # )
+        cfg.gene.gene_list_protein = list(
+            set(gene_list + list(cfg.gene.apriori_genes_protein))
+        )
     elif cfg.gene.name == "random":
         random_additional_genes_t = get_random_subset_of_geneids(
             path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes_transcript
@@ -518,15 +551,15 @@ def get_dataset_hcy(cfg):
         cfg.gene.gene_list_transcript = (
             list(cfg.gene.apriori_genes_transcript) + random_additional_genes_t
         )
-        # random_additional_genes_p = get_random_subset_of_geneids(
-        #     path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes_protein
-        # )
-        # cfg.gene.gene_list_protein = (
-        #     list(cfg.gene.apriori_genes_protein) + random_additional_genes_p
-        # )
+        random_additional_genes_p = get_random_subset_of_geneids(
+            path_data, cfg.gene.num_random_genes, cfg.gene.apriori_genes_protein
+        )
+        cfg.gene.gene_list_protein = (
+            list(cfg.gene.apriori_genes_protein) + random_additional_genes_p
+        )
     elif cfg.gene.name == "all":
         cfg.gene.gene_list_transcript = transcript_df.columns.tolist()
-        # cfg.gene.gene_list_protein = []
+        cfg.gene.gene_list_protein = protein_df.columns.tolist()
     else:
         raise NotImplementedError
 
@@ -539,25 +572,31 @@ def get_dataset_hcy(cfg):
         "Number of additional/apriori/random genes in transcript_df: ",
         len(cfg.gene.gene_list_transcript),
     )
-    # cfg.gene.gene_list_protein = check_genes(protein_df, cfg.gene.gene_list_protein)
-    # print("Number of additional/apriori/random genes in protein_df: ", len(cfg.gene.gene_list_protein))
+    cfg.gene.gene_list_protein = check_genes(protein_df, cfg.gene.gene_list_protein)
+    print("Number of additional/apriori/random genes in protein_df: ", len(cfg.gene.gene_list_protein))
+
+    print("transcript_df shape", transcript_df.shape)
+    print("protein_df shape", protein_df.shape)
 
     # shuffle data
-    transcript_df, labels = shuffle_data(
+    transcript_df, protein_df, labels = shuffle_data(
         transcript_df,
         labels,
         seed=cfg.seed,
-        df_proteins=protein_df,  # empty protein_df for hcy
+        df_proteins=protein_df 
     )
+
+    print("transcript_df shape", transcript_df.shape)
+    print("protein_df shape", protein_df.shape)
 
     # gene names
     geneid_names_transcript = get_hgnc_names(path_data, cfg.gene.gene_list_transcript)
-    # geneid_names_protein = get_hgnc_names(path_data, cfg.gene.gene_list_protein)
+    geneid_names_protein = get_hgnc_names(path_data, cfg.gene.gene_list_protein)
 
     # get dataset and dataloader for train and test set
     train_dst = HCYData(cfg, transcript_df, protein_df, labels, train=True)
     scaler_transcript = train_dst.scaler_transcript if cfg.data.scale_data else None
-    # scaler_protein = train_dst.scaler_protein if cfg.data.scale_data else None
+    scaler_protein = train_dst.scaler_protein if cfg.data.scale_data else None
 
     test_dst = HCYData(
         cfg,
@@ -566,6 +605,7 @@ def get_dataset_hcy(cfg):
         labels,
         train=False,
         scaler_transcript=scaler_transcript,
+        scaler_protein=scaler_protein,
     )
     train_loader = DataLoader(
         train_dst,
@@ -586,14 +626,14 @@ def get_dataset_hcy(cfg):
         test_loader,
         train_dst,
         geneid_names_transcript,
-        None,
+        geneid_names_protein,
     )  # geneid_names_protein
 
 
 def load_data_hcy(
     h5mu_file="data/hcyomics/hcyomics_integrated_filtered_core.h5mu",
     layer_rna="TMM",
-    layer_protein="raw_counts",
+    layer_protein="runorder_corrected",
     label_names=[],
 ):
     """
@@ -623,8 +663,15 @@ def load_data_hcy(
     )
 
     # -- Protein levels
-    # No protein dataframe #TODO
-    prot_df = pd.DataFrame()
+    idxs_prot = list(mdata["protein"].obs.index)
+    # No protein dataframe 
+    prot_df = pd.DataFrame(
+        mdata["protein"].layers[layer_protein],
+        columns=mdata["protein"].var["ensembl_geneid"].values.tolist(),
+        index=idxs_prot,
+    )
+
+    prot_df = prot_df[prot_df.index.str.startswith('HCY')]
 
     # -- Labels TODO: add to config for more flexibility
     labels_mapping = {
@@ -643,16 +690,54 @@ def load_data_hcy(
         },
         "CN_Cbl": {"modality": "enzymatic", "column": "CN-Cbl"},
         "Me_Cbl": {"modality": "enzymatic", "column": "Me-Cbl"},
+        "Ado_Cbl": {"modality": "enzymatic", "column": "Ado-Cbl"},
+        "OH_Cbl": {"modality": "enzymatic", "column": "OH-Cbl"},
         "Methionine_0": {"modality": "enzymatic", "column": "Methionine_0"},
+        "Serine_0": {"modality": "enzymatic", "column": "Serine_0"},
         "PI_activity": {"modality": "enzymatic", "column": "PropionateFixation_16h_0"},
     }
 
     labels = pd.DataFrame(index=idxs_rna)
 
     for str_label in label_names:
-        if str_label in ["age_of_onset_in_days"]:
-            labels_l = mdata[idxs_rna].obs["age_of_onset_in_days"].values
+        if str_label in ["age_of_onset_in_days", "sample_group", "sample_subgroup"]:
+            labels_l = mdata[idxs_rna].obs[str_label].values
+            if str_label in ["sample_group", "sample_subgroup"]:
+               labels_l = labels_l.codes.astype(int)
             valid_indices = mdata.obs.index.intersection(idxs_rna)
+        elif str_label == "affected_gene":
+            subgroup = mdata[idxs_rna].obs["sample_subgroup"].values
+
+            affected_gene_mapping = {
+                "undiagnosed_hcy": "undiagnosed",
+                "undiagnosed_hcy_mma": "undiagnosed",
+                "mmachc_dupa": "mmachc",
+                "mmachc_394c": "mmachc",
+                "mthfr": "mthfr"
+            }
+
+            labels_l = subgroup.map(affected_gene_mapping).astype("category").codes
+            valid_indices = mdata.obs.index.intersection(idxs_rna)
+        elif str_label == "Met_Ser_ratio":
+            mod_met, col_met = (
+                labels_mapping["Methionine_0"]["modality"],
+                labels_mapping["Methionine_0"]["column"],
+            )
+            col_idx_met = mdata[mod_met].var.index.get_loc(col_met)
+            valid_indices = mdata[mod_met].obs.index.intersection(idxs_rna)
+            methionine_vals = mdata[mod_met][valid_indices].X[:, col_idx_met]
+
+            mod_ser, col_ser  = (
+                labels_mapping["Serine_0"]["modality"],
+                labels_mapping["Serine_0"]["column"],
+            )
+            col_idx_ser = mdata[mod_ser].var.index.get_loc(col_ser)
+            serine_vals = mdata[mod_ser][valid_indices].X[:, col_idx_ser]
+
+            ratio_vals = np.true_divide(methionine_vals, serine_vals)
+            ratio_vals[~np.isfinite(ratio_vals)] = np.nan 
+
+            labels_l = ratio_vals
         else:
             mod, col = (
                 labels_mapping[str_label]["modality"],
@@ -697,48 +782,59 @@ class HCYData(Dataset):
     """
 
     def __init__(
-        self, cfg, transcript_df, protein_df, labels, train, scaler_transcript=None
+        self, cfg, transcript_df, protein_df, labels, train, scaler_transcript=None, scaler_protein=None
     ):
         self.cfg = cfg
         self.targets_log_transform = cfg.data.targets_log_transform
         # get df and labels
         if not cfg.gene.name == "all":
             transcript_df = transcript_df[cfg.gene.gene_list_transcript]
+            protein_df = protein_df[cfg.gene.gene_list_protein]
         self.y = select_task_labels(cfg, labels)
         # normalize data
         self.X_transcript = transcript_df.astype("float32")
         self.X_transcript = feature_transform(cfg, self.X_transcript)
-        self.X_protein = protein_df.astype("float32")  # empty for now
+        self.X_protein = protein_df.astype("float32") 
+        self.X_protein = feature_transform(cfg, self.X_protein)
         # save names and number of features
         self.label_names = list(self.y.columns)
         self.feature_names_transcripts = list(transcript_df.columns)
         self.feature_names_proteins = list(protein_df.columns)
-        self.num_samples, self.num_features_transcript = self.X_transcript.shape
-        self.num_features_protein = self.X_protein.shape[1]
+        self.num_samples, self.num_features_transcripts = self.X_transcript.shape
+        self.num_samples_prot, self.num_features_proteins = self.X_protein.shape
 
         # split and scale data
         if train:
             self.data_transcript = self.X_transcript.iloc[
                 : int(0.8 * self.num_samples), :
             ].values
+            self.data_protein = self.X_protein.iloc[
+                : int(0.8 * self.num_samples), :
+            ].values
             self.labels = self.y.iloc[: int(0.8 * self.num_samples), :]
             if cfg.data.scale_data:
                 self.scaler_transcript = StandardScaler().fit(self.data_transcript)
+                self.scaler_protein = StandardScaler().fit(self.data_protein)
         else:
             self.data_transcript = self.X_transcript.iloc[
+                int(0.8 * self.num_samples) :, :
+            ].values
+            self.data_protein = self.X_protein.iloc[
                 int(0.8 * self.num_samples) :, :
             ].values
             self.labels = self.y.iloc[int(0.8 * self.num_samples) :, :]
             if cfg.data.scale_data:
                 self.scaler_transcript = scaler_transcript
+                self.scaler_protein = scaler_protein
 
         # final data
         # print(self.data_transcript.shape, self.data_protein.shape, self.labels.shape)
-        print(self.data_transcript.shape, self.X_protein.shape, self.labels.shape)
+        print(self.data_transcript.shape, self.data_protein.shape, self.labels.shape)
         if cfg.data.scale_data:
             self.data_transcript = self.scaler_transcript.transform(
                 self.data_transcript
             )
+            self.data_protein = self.scaler_protein.transform(self.data_protein)
 
     def __len__(self):
         return len(self.labels)
@@ -748,13 +844,14 @@ class HCYData(Dataset):
         for str_t in self.label_names:
             if str_t in self.targets_log_transform:
                 labels[str_t] = (torch.tensor(self.labels[str_t].iloc[idx]) + 1).log()
-            elif str_t == "mut_category":
+            elif self.cfg.data.task_types[str_t].endswith("classification"):
                 labels[str_t] = torch.tensor(self.labels[str_t].iloc[idx]).long()
             else:
                 labels[str_t] = torch.tensor(self.labels[str_t].iloc[idx])
         return (
             torch.tensor(self.data_transcript[idx, :]),
-            labels,
+            torch.tensor(self.data_protein[idx, :]),
+            labels
         )
 
 
@@ -843,7 +940,7 @@ def get_dataset_COVID(cfg):
         train_loader,
         test_loader,
         train_dst,
-        cfg.gene.gene_list_transcript,
+        {},
         None,
     )  # No protein data for COVID
 
@@ -1133,8 +1230,8 @@ def get_dataset_VISp(cfg):
         train_loader,
         test_loader,
         train_dst,
-        cfg.gene.gene_list_transcript,
-        None,
+        {}, #TODO: make optional in config
+        {},
     )  # only one modality
 
 
@@ -1225,26 +1322,32 @@ def load_VISp_data(
             # Keep only indices where the column value is in labels_to_keep
             indices_col = set(adata[adata.obs[col].isin(labels_to_keep)].obs.index)
             indices_to_keep &= indices_col  # intersection
+            # Re-map the labels to be continuous (0, 1, 2, ...)
+            adata.obs[col] = (adata.obs[col].astype("category").cat.codes)
 
     adata_filtered = adata[adata.obs.index.isin(indices_to_keep)].copy()
-    # adata_filtered.obs[target_var] = (
-    #     adata_filtered.obs[target_var].astype("category").cat.codes
-    # )  # re-map the labels to be contiguous (0, 1, 2, ...)
     adata = adata_filtered
     # Load the transcript data into a pandas dataframe
-    rna_df = pd.DataFrame(adata.layers[layer_rna].toarray(), columns=adata.var_names)
+    rna_df = pd.DataFrame(
+        adata.layers[layer_rna].toarray(), 
+        index=adata.obs_names,
+        columns=adata.var_names
+    )
 
     print("VISp rna_df shape", rna_df.shape)
-    rna_df.index = adata.obs.index
     rna_df.index.name = None
     rna_df.columns.name = None
+
     # Load the labels into a pandas dataframe
-    labels = pd.DataFrame()
+    labels = pd.DataFrame(index=adata.obs_names)
     mappings = {}
     for label in adata.obs.columns:
         cat = pd.Categorical(adata_filtered.obs[label])
         mappings[label] = {code: categ for code, categ in enumerate(cat.categories)}
         labels[label] = cat.codes
+    
+    assert rna_df.index.equals(labels.index)
+
     return rna_df, labels, mappings
 
 
