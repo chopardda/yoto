@@ -32,7 +32,7 @@ in `config.yaml`:
 
 # Datasets
 
-	- VISp: [original dataset source](https://eth.slack.com/archives/C067SEW7GG3/p1743007133818519) and [corresponding paper](https://www.nature.com/articles/s41467-023-37392-1)
+	- VISp:  [corresponding paper](https://www.nature.com/articles/s41467-023-37392-1)
 	- Covid-PBMC: [original dataset source](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE154567) and [corresponding paper](https://icml-compbio.github.io/icml-website-2022/2022/papers/WCBICML2022_paper_18.pdf)
 
 
