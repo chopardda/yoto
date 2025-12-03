@@ -146,7 +146,6 @@ class NDSNet(pl.LightningModule):
         self.log("train/loss", loss)
         return loss
 
-    # TODO from Thomas: remove mc samples from validation/testing
     def validation_step(self, batch, batch_idx):
         if self.cfg.data.modality == "rna":
             data, _, labels = batch
