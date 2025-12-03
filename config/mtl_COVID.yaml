@@ -39,9 +39,7 @@ data:
   X_transform: "raw"            # transformation to apply to the transcriptomic data ["raw", "log1p", "minmax"]   
   scale_data: False             # Whether to use StandardScaler on the features                          
 
-  # task_names: ["case", "failure_to_thrive", "onset_age", "OHCblPlus", "mmut"]
   task_names: [ 'celltype5'] #, 'subclass', 'cluster']
-  # task_types: { "celltype5": 'mc_classification'} #, "subclass": 'mc_classification', "cluster": "mc_classification"}
   targets_log_transform: []
 
 log: 

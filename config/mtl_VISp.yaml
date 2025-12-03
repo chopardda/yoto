@@ -16,7 +16,7 @@ model:
   use_dropout: False
   num_hidden_layers: 2
   hidden_dim: 128
-  optimizer: "adam"
+  optimizer: "adamw"
   hard_samples: True
   add_gumbel_noise: False
   n_mc: 1
@@ -30,9 +30,7 @@ model:
 
 gene:
   from_file: False
-  # path_genes: "data/gene_list.txt"
   from_outrider: False
-  # num_random_genes: 256
 
 data:
   dir_data: "VISp_filtered_cells_extended_obs.h5ad" # used if load_df = False
