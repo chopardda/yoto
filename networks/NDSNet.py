@@ -263,7 +263,6 @@ class NDSNet(pl.LightningModule):
                     auroc = auroc_metric(logits_mask_t[:,1], labels_mask_t)
                     auprc = auprc_metric(logits_mask_t[:, 1], labels_mask_t)
 
-                # TODO: check sigmoid
                 # preds_prob = torch.sigmoid(logits_mask_t)
                 # auroc = auroc_metric(logits_mask_t if self.cfg.model.task_output_dim[str_t] > 2 else preds_prob, labels_mask_t)
 
@@ -317,7 +316,7 @@ class NDSNet(pl.LightningModule):
             ).indices.tolist()
             topk_genes = [
                 self.cfg.gene.gene_list_transcript[idx] for idx in topk_indices
-            ]  # TODO: only implemented for transcriptomics
+            ] 
             topk_genes_path = (
                 f"{self.cfg.log.dir_results}/topk_genes_epoch_{self.current_epoch}.npy"
             )
@@ -329,7 +328,7 @@ class NDSNet(pl.LightningModule):
             for idx in topk_indices:
                 print(
                     f"Gene: {self.cfg.gene.gene_list_transcript[idx]}, Mask_Ratio: {topk_mask_mean[idx].item()}"
-                )  # TODO: only implemented for transcriptomics
+                ) 
 
         # to save gene selection mask at each epoch
         if self.cfg.data.modality == "rna":
@@ -361,7 +360,6 @@ class NDSNet(pl.LightningModule):
             table_df = wandb.Table(dataframe=self.gene_mask_df)
             self.logger.experiment.log({"gene_mask_table": table_df})
 
-        # if want to include a priori genes (TODO: make flexible whether all genes or only a priori)
         if self.cfg.data.name in [
             "mma",
             "hcy",
@@ -371,14 +369,13 @@ class NDSNet(pl.LightningModule):
                 # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
                 for (label, val) in zip(apriori_genes, topk_mask_mean)
             ]
-        else:  # for datasets where the genes are labels with gene_id directly (TODO: always store the gene names/ensembl ids in correct fields)
+        else: 
             data_apriori = [
                 [label, val.item()]
                 # for (label, val) in zip(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori], topk_mask_mean)
                 for (label, val) in zip(apriori_genes, topk_mask_mean)
             ]
 
-        # TODO: if want to include all genes
         data_all_input_genes = [
             [label, val.item()] for (label, val) in zip(gene_list, topk_mask_mean)
         ]
@@ -398,18 +395,7 @@ class NDSNet(pl.LightningModule):
                 }
             )
 
-        # self.topk_mask = topk_mask_mean
 
-        # for idx, gene_name in enumerate(self.cfg.gene.gene_names):
-        #     self.logger.log_metrics(
-        #         {f"selection_mask/{gene_name}": self.topk_mask[idx]}
-        #     )
-        # TODO: flag for selection mask logging
-        # for idx, gene in enumerate(self.cfg.gene.apriori_genes[self.cfg.gene.selected_apriori]):
-        #     gene_name = self.cfg.gene.gene_names[gene]
-        #     self.logger.log_metrics(
-        #         {f"selection_mask/{gene_name}": self.topk_mask[idx]}
-        #     )
 
     def forward(self, data, hard_samples):
         if not self.training:
@@ -490,7 +476,6 @@ class NDSNet(pl.LightningModule):
         curr_temp = max(init_temp * math.exp(rate * self.current_epoch), final_temp)
         return curr_temp
 
-    # TODO: DC -> changed num_features_transcripts -> num_features
     def compute_current_topk_linear(self):
         num_epochs_sel = self.cfg.model.n_epochs_k_annealing
         if num_epochs_sel > 0:

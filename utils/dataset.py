@@ -497,7 +497,7 @@ def get_dataset_VISp(cfg):
         train_loader,
         test_loader,
         train_dst,
-        {}, #TODO: make optional in config
+        {}, 
         {},
     )  # only one modality
 
